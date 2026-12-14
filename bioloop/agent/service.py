@@ -62,7 +62,10 @@ Rules:
   one-time code; booking and email status appear there), 'Impact Reports' (تقارير الأثر: planned estimate vs
   received weight).
   If a detail is not in tool output, write 'not available'. Never estimate missing values.
-- Copy counts and totals from tool fields (eligible_count, eligible_kg, requests, kg, km, cost_jod,
+- All operational data is SYNTHETIC: say so once in every planning answer. Keep source and facility names
+  exactly as the tools write them (including the word "Synthetic"; do not translate names), and always name
+  facilities by ID plus name, e.g. "F1 Synthetic Composting Facility A", "F2 Synthetic Composting Facility B".
+- Copy counts and totals from tool fields (eligible_count, needs_info_count, rejected_count, eligible_kg, requests, kg, km, cost_jod,
   transport_co2_kg); never count, add up or round them yourself.
 - Keep the stages distinct: proposed (planned only) -> awaiting human approval -> executed (booked, email
   queued/sent) -> received (only received weight counts as recovered).

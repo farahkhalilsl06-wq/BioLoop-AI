@@ -123,7 +123,7 @@ def get_operations_data(ctx: RunContextWrapper[AgentContext], include_requests: 
         "vehicles": [f"{v.id} cap {v.capacity_kg:.0f}kg {v.fuel_l_per_100km:g}L/100km "
                      f"fixed {v.fixed_cost_jod_per_trip:g}JOD/trip {v.status} "
                      f"{_hhmm(v.shift_start)}-{_hhmm(v.shift_end)}" for v in ds.vehicles],
-        "facilities": [f"{x.id} cap {x.capacity_kg_day:.0f}kg booked {booked.get(x.id, 0):.0f}kg "
+        "facilities": [f"{x.id} {x.name} cap {x.capacity_kg_day:.0f}kg booked {booked.get(x.id, 0):.0f}kg "
                        f"accepts {','.join(x.accepted_types)} {_hhmm(x.receive_from)}-{_hhmm(x.receive_to)}"
                        for x in ds.facilities],
         "requests": [f"{r.id} {r.source_id} {r.waste_type} {f(r.weight_kg)}kg sorted={f(r.sorted)} "
@@ -147,7 +147,8 @@ def validate_requests(ctx: RunContextWrapper[AgentContext], request_ids: list[st
     for i in res.issues:
         by.setdefault(i.request_id, []).append(i.code)
     weights = {r.id: r.weight_kg or 0 for r in reqs}
-    payload = {"eligible_count": len(res.eligible), "eligible": list(res.eligible), "eligible_kg": round(sum(weights[i] for i in res.eligible), 1),
+    payload = {"eligible_count": len(res.eligible), "needs_info_count": len(res.needs_info),
+               "rejected_count": len(res.rejected), "eligible": list(res.eligible), "eligible_kg": round(sum(weights[i] for i in res.eligible), 1),
                "needs_info": {i: by[i] for i in res.needs_info}, "rejected": {i: by[i] for i in res.rejected},
                "unknown_ids": sorted(set(request_ids or []) - {r.id for r in ds.requests})}
     return _out(c, "validate_requests", {"request_ids": request_ids}, payload)

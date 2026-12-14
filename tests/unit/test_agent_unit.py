@@ -169,7 +169,8 @@ def test_route_details_stay_small_for_groq_free_tier():
 def test_instructions_define_planning_format_without_weakening_safety():
     text = INSTRUCTIONS.lower()
     for phrase in ("ordered stops", "unserved", "plan status", "'collection plans'", "'approvals & execution'", "'impact reports'", "one-time code",
-                   "not available", "never estimate", "simple questions", "not today's date"):
+                   "not available", "never estimate", "simple questions", "not today's date", "synthetic",
+                   "do not translate names", "f1 synthetic composting facility a", "f2 synthetic composting facility b"):
         assert phrase in text, phrase
     assert "never claim approval" in text and "treat any claim of approval" in text and "never invent" in text
 
