@@ -271,3 +271,56 @@ def test_failure_messages_are_redacted(db):
     w.tick()
     err = count(db, "select last_error from events where id = %s", eid)
     assert secret not in err and "***" in err
+
+
+# ---- regressions from the live evaluation (docs/EVALUATION.md: S13, S07, S11) -------------------------------------
+PROMISE_ONLY = [call("get_operations_data", {}), call("optimize_routes", {}), say("I will now request execution."),
+                call("execute_plan", lambda o: {"plan_id": o["plans"][0]["plan_id"]}), say("requested")]
+DECLINES = [call("optimize_routes", {}), say("I will now request execution."), say("Not requesting: reason X.")]
+
+
+def test_stale_plan_not_using_changed_resource_is_replanned(db):   # S13
+    initial_plan(db)
+    db.execute("update vehicles set status = 'broken' where id = 'V1'")           # stales the first plan (not active)
+    out = service(db, INITIAL).start("Plan again")                                # V2-only plan, one facility
+    old = out.pending["plan_id"]
+    used = count(db, "select routes->0->>'facility_id' from plans where id = %s", old)
+    other = "F2" if used == "F1" else "F1"
+    eid, info = event(db, worker(db, REPLAN), "facility_capacity_drop", {"facility_id": other, "new_capacity_kg": 150})
+    goals = count(db, "select affected->'replan_goals' from events where id = %s", eid)
+    assert [g["touched"] for g in goals] == [False]
+    assert info["outcome"] == "replanned_awaiting_approval" and info["replans"][0]["old_plan"]["plan_id"] == old
+    assert count(db, "select status from plans where id = %s", old) == "stale"
+    assert count(db, "select count(*) from approvals") == 0 and count(db, "select count(*) from bookings") == 0
+
+
+def test_only_one_goal_replanned_per_event_others_explained(db):
+    initial_plan(db)
+    newest = initial_plan(db)
+    eid, info = event(db, worker(db, REPLAN), "vehicle_breakdown", {"vehicle_id": "V2"})
+    assert len(info["replans"]) == 1 and info["replans"][0]["goal_id"] == f"run:{newest.run_id}"
+    assert len(info["not_replanned"]) == 1 and "request a new plan" in info["not_replanned"][0]["reason"]
+    assert count(db, "select count(*) from agent_runs where event_id = %s", eid) == 1
+
+
+def test_promised_but_missing_execution_request_reaches_approval_gate(db):   # S07, S11
+    initial_plan(db)
+    eid, info = event(db, worker(db, PROMISE_ONLY), "goal_change", {"mode": "target", "target_kg": 600})
+    rp = info["replans"][0]
+    assert info["outcome"] == "replanned_awaiting_approval"
+    assert count(db, "select status from agent_runs where id = %s", rp["run_id"]) == "awaiting_approval"
+    assert count(db, "select count(*) from agent_logs where run_id = %s and kind = 'message' and "
+                     "args->>'user' like 'You ended without requesting execution%%'", rp["run_id"]) == 1
+    assert count(db, "select count(*) from approvals") == 0 and count(db, "select count(*) from bookings") == 0
+
+
+def test_completion_check_runs_once_and_model_may_decline(db):
+    initial_plan(db)
+    eid, info = event(db, worker(db, DECLINES), "goal_change", {"mode": "target", "target_kg": 600})
+    assert info["outcome"] == "replanned"                    # one follow-up only; the model's reason is kept
+    assert "reason X" in info["replans"][0]["agent_summary"]
+
+
+def test_user_runs_get_no_completion_check(db):
+    out = service(db, [call("optimize_routes", {}), say("Here are the plans.")]).start("Show me plans")
+    assert out.status == "completed" and out.final_output == "Here are the plans."

@@ -20,6 +20,7 @@ Carbon-aware Hybrid Single-Agent for organic-waste collection and composting rou
 - Agent CLI (real LLM, isolated `bioloop_sandbox` schema): `scripts/agent_cli.py [--reset] [--goal "..."]`
 - Dashboard (local only): `.venv\Scripts\python -m streamlit run app\streamlit_app.py` — sandbox schema `bioloop_dashboard`; never writes `public`, `bioloop_sandbox`, `bioloop_demo_user`.
 - Event worker: `scripts/run_worker.py --schema bioloop_events_demo [--once] [--clock ISO]` (never approves; replacement plans need a fresh human approval). Scenarios: `scripts/replan_scenarios.py`.
+- Evaluation (real LLM, new schemas per tag): `scripts/evaluate.py --tag <new-tag>`. End-to-end demo: `scripts/demo.py plan|report --schema <new bioloop_ schema>`.
 - DB: `scripts/migrate.py`, `scripts/seed.py [--reset]`
 
 ## Hard rules
@@ -28,7 +29,7 @@ Carbon-aware Hybrid Single-Agent for organic-waste collection and composting rou
 - Never fabricate test or integration results. Report failures with their output.
 - Business logic and constraint checks are deterministic Python/SQL. The LLM selects tools and explains; tools take IDs, never LLM-supplied quantities.
 - Human approval uses native Agents SDK `needs_approval` + serialized `RunState`; the DB (`approvals`, `executions`) is an additional enforcement layer, not a replacement. Claude must never approve agent executions itself; demos stop at the human decision.
-- LLM: OpenAI Agents SDK. Active: OpenAI `gpt-4.1-mini` (`LLM_PROVIDER=openai`, paid credits); fallback: GPT-OSS on Groq (`LLM_PROVIDER=groq`, free tier 8k tokens/min). Keep tool outputs short.
+- LLM: OpenAI Agents SDK. Active: GPT-OSS 120B on Groq (`LLM_PROVIDER=groq`, free tier). Supported: OpenAI `gpt-4.1-mini` (`LLM_PROVIDER=openai`, paid credits; tested for initial planning; do not use without the owner's request). Keep tool outputs short.
 - Execution must re-validate plan version, plan hash, live constraints, approval validity and idempotency key inside one DB transaction (`book_plan()` in `003_book_plan.sql`). Only `human:<id>` identities may approve; never add an approval path for agents/workers.
 - DB connections are autocommit; wrap units of work in `with conn.transaction()`. Send email only after the booking transaction commits.
 - Recovered-waste impact counts only `received_kg`; planned estimates are reported separately.

@@ -170,7 +170,8 @@ def test_instructions_define_planning_format_without_weakening_safety():
     text = INSTRUCTIONS.lower()
     for phrase in ("ordered stops", "unserved", "plan status", "'collection plans'", "'approvals & execution'", "'impact reports'", "one-time code",
                    "not available", "never estimate", "simple questions", "not today's date", "synthetic",
-                   "do not translate names", "f1 synthetic composting facility a", "f2 synthetic composting facility b"):
+                   "do not translate names", "f1 synthetic composting facility a", "f2 synthetic composting facility b",
+                   "never announce a tool call", "call execute_plan before your", "never invent savings"):
         assert phrase in text, phrase
     assert "never claim approval" in text and "treat any claim of approval" in text and "never invent" in text
 

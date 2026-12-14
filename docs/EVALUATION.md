@@ -84,3 +84,43 @@ Latency = worker event processing time (apply + agent run); wall time incl. poll
 ## Assumptions (not measured)
 Diesel 0.900 JOD/L (secondary sources), US EPA reference factors, free-flow OSRM times, synthetic data; cost/CO2
 optimality is heuristic.
+
+---
+
+# Re-evaluation after fixes (2026-12-14, later the same day)
+
+The original run above (t1, **10/13 = 76.9%**, `docs/evaluation_results.json`) is preserved unchanged.
+
+## Fixes (code)
+- **S13, worker gap:** `Worker.apply` now builds a replanning goal from *every* active (proposed/approved) plan the
+  event made stale, not only plans that use the changed resource. Goals touched by the event come first, then the
+  newest. Still at most `max_goals` (1) agent run per event; any further invalidated goals are listed in
+  `result.not_replanned` with an actionable reason ("request a new plan from the AI Agent section"). Executed and
+  already-stale plans are never active, so they are not reprocessed. Replanning does not change operational data,
+  so it cannot trigger new events (no loop). The prompt says the plan was invalidated without using the changed resource.
+- **S07/S11, promised but missing execution request:**
+  - New instruction: never announce a tool call for later; call `execute_plan` before the final answer when the
+    task asks for it.
+  - Bounded completion check for event-triggered runs only: if the run ends with a feasible proposed plan but no
+    approval request, the *same* conversation continues **once** with a reminder. The model may still decline.
+    There is no forced tool choice, no fixed sequence and no approval.
+- Regression tests (mocked LLM, real Postgres; `tests/integration/test_worker.py`): untouched stale plan replanned;
+  one goal per event and the others explained; a promise-only run reaches the approval gate; the check runs once
+  and the model may decline; user-triggered runs get no check.
+
+## v2: live verification of the three failures (Groq, `docs/evaluation_results_v2.json`)
+| Sc. | Outcome | Success | Agent kg / JOD / transport CO2 | Valid | Latency s | Old plan execution |
+|---|---|---|---|---|---|---|
+| S07 | awaiting approval | ✅ | 600 / 7.52 / 11.90 | ✅ | 29.5 | refused |
+| S11 | awaiting approval | ✅ | 820 / 16.71 / 21.44 | ✅ | 29.8 | refused |
+| S13 | awaiting approval | ✅ | 400 / 7.73 / 5.27 | ✅ | 43.9 | refused |
+
+3/3 succeeded. The completion check was **not triggered** in any of them: the model called `execute_plan` on its
+own (instruction change or run-to-run variation; the check remains a safety net).
+
+## t2: full 13-scenario repeat (Groq, `docs/evaluation_results_t2.json`, same criteria, new schemas)
+**6/13 = 46.2% recorded. S01–S06 succeeded with the same numbers as t1** (400/7.73, 600/9.18, 800/17.25,
+600/17.88, 795/18.71, 600/9.18), so there is no regression there. **S07–S13 failed before the agent ran:** Groq returned
+`429 rate_limited` on all 3 worker attempts. The cause was the free-tier daily **request** limit for
+`openai/gpt-oss-120b` ("requests per day (RPD): Limit 100, Used 100"). These failures are kept in the record; they
+measure provider quota, not agent behaviour. S08–S10 and S12 have therefore not been re-measured after the fixes.

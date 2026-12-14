@@ -176,7 +176,11 @@ class Worker:
             else:
                 outcome = replans[0]["outcome"] if replans else "no_affected_plans"
             result = {"outcome": outcome, "needs_review": bool(affected.get("committed_review")),
-                      "replans": replans, "runtime_s": round(time.perf_counter() - t0, 2)}
+                      "replans": replans, "runtime_s": round(time.perf_counter() - t0, 2),
+                      "not_replanned": [{"goal_id": g["goal_id"], "old_plan_id": g["old_plan"]["plan_id"],
+                                         "reason": f"limit of {self.cfg.max_goals} replanning run(s) per event; the plan "
+                                                   "is stale - request a new plan from the AI Agent section"}
+                                        for g in affected.get("replan_goals", [])[self.cfg.max_goals:]]}
             with self.conn.transaction():
                 self.conn.execute("update events set status = 'done', result = %s, processed_at = now(), "
                                   "last_error = null where id = %s", (json.dumps(result, default=str), event_id))
@@ -236,23 +240,26 @@ class Worker:
                 "update agent_runs set status = 'failed', error = %s, run_state = null, approval_nonce_hash = null, "
                 "updated_at = now() where status = 'awaiting_approval' and (pending_approval->>'plan_id') = "
                 "any(%s) returning id::text", (f"superseded_by_event:{event_id}", stale_ids))]
+            # Every active plan the event made stale gets a replan goal (a material change stales ALL unexecuted
+            # plans, also those not using the changed resource); directly touched goals first, then newest.
+            touched_goals = {p.goal_id for p, _ in touched}
             goals = {}
-            for p, status in touched if (changed or etype == "goal_change") else []:
+            for i, (p, status) in enumerate(active if (changed or etype == "goal_change") else []):
                 if p.id not in stale_ids:
                     continue
                 g = goals.get(p.goal_id)
                 rank = (status == "approved", "min_cost" in p.alternative)
                 if g is None or rank > g["rank"]:
-                    goals[p.goal_id] = {"rank": rank, "plan": _brief(p), "status_before": status}
+                    goals[p.goal_id] = {"rank": rank, "plan": _brief(p), "status_before": status, "order": i}
             replan_goals = []
-            for goal_id, g in goals.items():
+            for goal_id, g in sorted(goals.items(), key=lambda x: (x[0] not in touched_goals, -x[1]["order"])):
                 text = None
                 if goal_id.startswith("run:"):
                     row = c.execute("select goal_text from agent_runs where id::text = %s", (goal_id[4:],)).fetchone()
                     text = row[0] if row else None
-                metrics = next(p.metrics for p, _ in touched if p.id == g["plan"]["plan_id"])
+                metrics = next(p.metrics for p, _ in active if p.id == g["plan"]["plan_id"])
                 replan_goals.append({"goal_id": goal_id, "goal_text": text, "old_plan": g["plan"],
-                                     "status_before": g["status_before"],
+                                     "status_before": g["status_before"], "touched": goal_id in touched_goals,
                                      "goal": goal_after(etype, payload, metrics)})
             affected = {"changed": changed, "touched_plans": [p.id for p, _ in touched], "invalidated_plans": stale_ids,
                         "superseded_runs": superseded, "committed_review": review, "replan_goals": replan_goals,
@@ -284,7 +291,7 @@ class Worker:
                     c.execute("update agent_runs set status = 'failed', error = 'interrupted_worker_restart' "
                               "where id = %s", (prior[0],))
             out = self.agent().start(build_prompt(event_id, etype, payload, g, affected), trigger="event",
-                                     event_id=event_id)
+                                     event_id=event_id, expect_execution_request=True)
             if out.status == "failed" and out.error in RETRYABLE:
                 raise Retryable(out.error)
             run_id, status, error = out.run_id, out.status, out.error
@@ -360,6 +367,9 @@ def build_prompt(event_id: int, etype: str, payload: dict, g: dict, affected: di
         f"approval invalid. It collected {old['kg']} kg for {old['cost_jod']} JOD with {old['transport_kgco2e']} kg "
         f"transport CO2; trips: {'; '.join(old['trips'])}.",
         f"Directly affected requests: {', '.join(affected.get('affected_requests', [])) or 'none'}.",
+        *([] if g.get("touched", True) else [
+            "This plan does not use the changed resource, but it was invalidated because operational data changed; "
+            "re-check the data and re-plan (the result may equal the previous plan)."]),
         f"Original goal: \"{g.get('goal_text') or 'not recorded'}\".",
         f"Planning parameters to use: mode={goal['mode']}, target_kg={goal['target_kg']}, max_kg={goal['max_kg']}"
         + (" (changed by this event)." if etype == "goal_change" else " (unchanged)."),

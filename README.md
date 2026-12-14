@@ -2,10 +2,10 @@
 
 A carbon-aware agent that plans the collection of sorted organic waste from markets, restaurants and hotels in Amman and routes it to composting facilities instead of landfill. Built for RoboCraft — Green Economy & Energy track (team Agentic Mind).
 
-> **Data notice:** all sources, facilities, vehicles and requests in `data/` are **synthetic** and do not represent real businesses. Road distances will come from OpenStreetMap via OSRM. Emission factors are US EPA reference values, not Jordanian measurements.
+> **Data notice:** all sources, facilities, vehicles and requests in `data/` are **synthetic** and do not represent real businesses. Road distances come from OpenStreetMap via OSRM (cached real road matrix, free-flow times, no traffic). See *Assumptions and limitations* below.
 
 ## Stack
-Python 3.13 · OpenAI Agents SDK (active model: OpenAI gpt-4.1-mini; fallback: OpenAI GPT-OSS 120B hosted by Groq via LLM_PROVIDER=groq) · Supabase (PostgreSQL) · Google OR-Tools · OSRM/OpenStreetMap · Streamlit + Folium · Pandas/NumPy · SMTP · Python event worker.
+Python 3.13 · OpenAI Agents SDK (active: GPT-OSS 120B hosted by Groq, `LLM_PROVIDER=groq`; also supported: OpenAI gpt-4.1-mini, `LLM_PROVIDER=openai`, tested for initial planning) · Supabase (PostgreSQL) · Google OR-Tools · OSRM/OpenStreetMap · Streamlit + Folium · Pandas/NumPy · SMTP · Python event worker.
 
 ## Setup (Windows)
 ```powershell
@@ -46,10 +46,26 @@ cd C:\Users\Syndictech\BioLoop-AI
 Optional deterministic report clock (one tick): `.venv\Scripts\python scripts\run_worker.py --schema bioloop_events_demo --once --clock 2026-12-14T09:00+03:00`.
 Replanning scenarios for Phase 8 (no LLM): `.venv\Scripts\python scripts\replan_scenarios.py 2`.
 
+## End-to-end demo (one new isolated schema)
+```powershell
+.venv\Scripts\python scripts\demo.py plan --schema bioloop_demo_final      # plan -> approval gate -> F1 capacity drop -> replanning
+$env:BIOLOOP_DASHBOARD_SCHEMA="bioloop_demo_final"; .venv\Scripts\python -m streamlit run app\streamlit_app.py
+#   human: 'Approvals & Execution' -> issue a new one-time code -> approve -> atomic booking + email to TEST_INBOX
+.venv\Scripts\python scripts\demo.py report --schema bioloop_demo_final    # simulated receipt + impact report + recommendations
+```
+Evaluation (live agent vs baselines, new schemas per tag): `.venv\Scripts\python scripts\evaluate.py --tag <new-tag>`; results in [docs/EVALUATION.md](docs/EVALUATION.md).
+
+## Assumptions and limitations
+- **Synthetic data:** all sources, facilities, vehicles, requests and receipts are synthetic; receipts in demos are simulated and labelled `receipt_simulated`.
+- **Economics:** diesel 0.900 JOD/L for Dec 2026 from secondary sources (official MEMR bulletin not machine-verified); operating costs are assumptions in `data/`.
+- **Emission factors:** US EPA WARM v16 / GHG Emission Factors Hub reference values, not Jordanian measurements; all CO2e results are estimates. Only received weight counts as recovered; planned values are labelled estimates.
+- **Routing:** OSRM free-flow travel times (no traffic); one trip per vehicle per day; cost/CO2 optimality is heuristic (time-limited OR-Tools), weight optimality proven only when it equals the upper bound.
+
 ## Docs
 - [Architecture](docs/ARCHITECTURE.md)
 - [Requirements traceability](docs/REQUIREMENTS.md)
 - [Implementation plan & roadmap](docs/IMPLEMENTATION_PLAN.md)
 - [Progress log](docs/PROGRESS.md)
+- [Evaluation](docs/EVALUATION.md)
 - [Development history & handover](docs/DEVELOPMENT_HISTORY.md)
 - Original proposal: `docs/proposal.docx` (unchanged)

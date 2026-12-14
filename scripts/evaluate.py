@@ -11,8 +11,8 @@ Nothing is ever approved here; the only execute call targets the stale plan and 
 Success (fixed before running): outcome 'replanned_awaiting_approval', new plan > 0 kg and independently valid,
 old plan stale, old-plan execution refused, new plan unapproved and pending a human decision.
 
-Usage: .venv\\Scripts\\python scripts/evaluate.py [--tag t1] [--only S01,S02] [--time-limit 2]
-Writes docs/evaluation_results.json (merged per scenario).
+Usage: .venv\\Scripts\\python scripts/evaluate.py --tag t2 [--only S01,S02] [--time-limit 2] [--no-baselines]
+Writes docs/evaluation_results.json for tag t1 (the original run), else docs/evaluation_results_<tag>.json.
 """
 import argparse
 import json
@@ -37,7 +37,6 @@ from bioloop.worker import Worker, WorkerConfig, submit_event  # noqa: E402
 from scripts.replan_scenarios import run as run_baselines  # noqa: E402
 
 DAY = date(2026, 12, 10)
-OUT = ROOT / "docs" / "evaluation_results.json"
 
 
 def wait_done(conn, w: Worker, event_id: int, max_ticks: int = 6) -> tuple[str, dict]:
@@ -119,11 +118,13 @@ def main(argv=None) -> None:
     ap.add_argument("--tag", default="t1")
     ap.add_argument("--only", default="")
     ap.add_argument("--time-limit", type=float, default=2.0)
+    ap.add_argument("--no-baselines", action="store_true")
     a = ap.parse_args(argv)
     settings = load_settings()
     m = load_cache(locations(load_dataset()))
     spec = json.loads((DATA_DIR / "replanning_scenarios.json").read_text(encoding="utf-8"))["scenarios"]
     only = {s.strip().upper() for s in a.only.split(",") if s.strip()}
+    OUT = ROOT / "docs" / ("evaluation_results.json" if a.tag == "t1" else f"evaluation_results_{a.tag}.json")
     out = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"scenarios": {}}
     out.update({"provider": settings.llm_provider, "time_limit_s": a.time_limit})
     done = []
@@ -137,8 +138,8 @@ def main(argv=None) -> None:
         print(f"{sc['id']} {rec['outcome']} success={rec['success']} kg={rec['kg']} JOD={rec['cost_jod']} "
               f"valid={rec['valid']} {rec['latency_s']}s blocked={rec['block_code']} "
               f"fresh={rec['fresh_human_approval_required']} tools={rec['tool_sequence']}", flush=True)
-    base = {r["scenario"]: r for r in run_baselines(a.time_limit)["results"]}   # deterministic, after the LLM runs
-    for sid in done:
+    base = {} if a.no_baselines else {r["scenario"]: r for r in run_baselines(a.time_limit)["results"]}
+    for sid in done if base else []:   # deterministic baselines, after the LLM runs
         b, rec = base[sid], out["scenarios"][sid]
         rec["baselines"] = {k: {x: b[k].get(x) for x in ("kg", "cost_jod", "transport_kgco2e", "valid")} if b[k] else None
                             for k in ("plain_ortools", "static_automation", "nearest_facility")}

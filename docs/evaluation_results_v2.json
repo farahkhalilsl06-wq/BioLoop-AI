@@ -1,0 +1,129 @@
+{
+ "scenarios": {
+  "S07": {
+   "scenario": "S07",
+   "schema": "bioloop_eval_v2_s07",
+   "event_type": "goal_change",
+   "event": {
+    "mode": "target",
+    "target_kg": 600
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "8c172ac7-7b2d-4aa8-b75d-e52e33233f88",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "e195baa8-852e-425b-8bd9-0ac7f18b2b64",
+   "kg": 600.0,
+   "requests": 7,
+   "cost_jod": 7.518,
+   "transport_kgco2e": 11.902,
+   "net_avoided_kgco2e": 90.17,
+   "valid": true,
+   "violations": [],
+   "latency_s": 29.51,
+   "latency_wall_s": 33.2,
+   "outdated_execution_blocked": true,
+   "block_code": "plan_not_approved",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true
+  },
+  "S11": {
+   "scenario": "S11",
+   "schema": "bioloop_eval_v2_s11",
+   "event_type": "facility_capacity_drop",
+   "event": {
+    "facility_id": "F1",
+    "new_capacity_kg": 450
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "ed0a0088-c6c1-49b5-ad91-9b2ee624fb34",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 810.0,
+    "cost_jod": 15.6
+   },
+   "new_plan_id": "7625c642-61af-4233-b309-4de2bdd00493",
+   "kg": 820.0,
+   "requests": 10,
+   "cost_jod": 16.707,
+   "transport_kgco2e": 21.441,
+   "net_avoided_kgco2e": 118.06,
+   "valid": true,
+   "violations": [],
+   "latency_s": 29.8,
+   "latency_wall_s": 34.1,
+   "outdated_execution_blocked": true,
+   "block_code": "plan_not_approved",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true
+  },
+  "S13": {
+   "scenario": "S13",
+   "schema": "bioloop_eval_v2_s13",
+   "event_type": "facility_capacity_drop",
+   "event": {
+    "facility_id": "F2",
+    "new_capacity_kg": 150
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "43309750-4a25-4272-b15d-df0260edfc0d",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 400.0,
+    "cost_jod": 7.734
+   },
+   "new_plan_id": "903ec904-14ef-47d8-9e75-8d1d0697c2bb",
+   "kg": 400.0,
+   "requests": 4,
+   "cost_jod": 7.734,
+   "transport_kgco2e": 5.273,
+   "net_avoided_kgco2e": 62.77,
+   "valid": true,
+   "violations": [],
+   "latency_s": 43.85,
+   "latency_wall_s": 47.5,
+   "outdated_execution_blocked": true,
+   "block_code": "plan_not_approved",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true
+  }
+ },
+ "provider": "groq",
+ "time_limit_s": 2.0
+}

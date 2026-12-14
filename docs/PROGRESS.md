@@ -147,3 +147,14 @@ Blocked on owner:
 - Non-fatal noise: one `RuntimeError: Event loop is closed` traceback from httpx client cleanup between scenarios (no effect on results).
 
 - Tests after these changes: unit **181 passed**; integration (mocked LLM) `test_agent_flow` + `test_dashboard_app` + `test_worker` **36 passed, 0 failed** (16.8 min).
+
+## 2026-12-14 — Fixes for evaluation failures, re-evaluation, demo script
+- Resources: disk C: 84.2 GB free; RAM 15.7 GB total, 2.7 GB free → all runs sequential, no dashboard/worker left running.
+- Worker (S13): replan goals now come from every active plan the event made stale (touched first, then newest; max 1 agent run per event, others listed in `not_replanned`). A first version raised `StopIteration` (metrics looked up among touched plans only); caught by the new regression test and fixed.
+- Agent (S07/S11): instruction "never announce a tool call for later"; one-time completion check in the same conversation for event-triggered runs that end with a feasible proposed plan but no approval request (no forced tool, no approval).
+- Live verification v2 (Groq): S07, S11, S13 **3/3 success** (600/7.52, 820/16.71, 400/7.73); completion check not triggered.
+- Full repeat t2 (Groq, new schemas `bioloop_eval_t2_*`): **6/13 recorded** — S01–S06 success with t1-identical numbers; S07–S13 failed: Groq 429 "requests per day (RPD): Limit 100, Used 100" on all 3 attempts. Original t1 results preserved (`docs/evaluation_results.json`); v2/t2 in separate files.
+- `scripts/demo.py plan|report` (one schema end-to-end; stops at the human approval) — not run live yet (Groq daily limit).
+- README/CLAUDE.md: Groq active, OpenAI supported and tested for initial planning; assumptions and limitations section (synthetic data, diesel price, EPA factors, free-flow OSRM, heuristic optimality).
+
+- Tests: unit **181 passed**; integration (mocked LLM, real Postgres) `test_worker` + `test_agent_flow` + `test_dashboard_app`: first run 38 passed + 4 setup errors (Supabase `connection timeout expired`), rerun **41 passed, 0 failed, 0 errors** (19.7 min).
