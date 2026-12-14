@@ -59,12 +59,13 @@ Evaluation (live agent vs baselines, new schemas per tag): `.venv\Scripts\python
 Impact Reports → "تقرير حسب المصدر" (source + day/week/month), and the agent's `generate_report` tool with `source_id`:
 registered, eligible, needs-info, rejected, booked (planned) and received kg (actual vs SIMULATED kept apart), allocated
 transport/cost (per trip by the source's share of booked weight, so allocations sum to the trip totals), estimated
-avoided landfill, composting and net CO2e, and request-level actions from validation evidence. Compost production is
-not reported: no documented compost-yield factor. Within the existing dashboard; no separate portal or login.
+avoided landfill, composting and net CO2e, and request-level actions from validation evidence, and an estimated compost output (reference
+yield, see below; actual and simulated receipts separate). Within the existing dashboard; no separate portal or login.
 
 ## Assumptions and limitations
 - **Synthetic data:** all sources, facilities, vehicles, requests and receipts are synthetic; receipts in demos are simulated and labelled `receipt_simulated`.
-- **Economics:** diesel 0.900 JOD/L for Dec 2026 from secondary sources (official MEMR bulletin not machine-verified); operating costs are assumptions in `data/`.
+- **Economics:** diesel 0.900 JOD/L for December 2026 — official Fuel Pricing Committee decision reported by Petra on 2026-11-30 (verified by the owner); operating costs are assumptions in `data/`.
+- **Compost estimate:** reference yield 0.19 ± 0.07 kg compost per kg received waste (20 Sri Lankan facilities, https://doi.org/10.3389/fsufs.2021.748391), configurable in `data/emission_factors.json`; a reference estimate, not actual production or a Jordanian measurement; shown separately for actual and simulated receipts.
 - **Emission factors:** US EPA WARM v16 / GHG Emission Factors Hub reference values, not Jordanian measurements; all CO2e results are estimates. Only received weight counts as recovered; planned values are labelled estimates.
 - **Routing:** OSRM free-flow travel times (no traffic); one trip per vehicle per day; cost/CO2 optimality is heuristic (time-limited OR-Tools), weight optimality proven only when it equals the upper bound.
 

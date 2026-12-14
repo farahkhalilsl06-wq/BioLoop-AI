@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-06.4",
+  "version": "2026-12-15.1",
   "notes": "US EPA factors are reference values, not Jordanian measurements. Results are forward-looking estimates, not field reductions or carbon credits. Avoided landfill and composting factors exclude reference transport and soil/fertilizer benefits (to avoid double counting with modeled transport).",
   "factors": {
     "diesel_co2_kg_per_l": {
@@ -35,6 +35,14 @@
       "source": "ASSUMPTION reproducing the proposal example (5 kg CO2e for 800 kg)",
       "uncertainty": "Assumed; replace with facility energy data when available",
       "status": "assumption"
+    },
+    "compost_yield_kg_per_kg": {
+      "value": 0.19,
+      "unit": "kg compost / kg received organic waste",
+      "source": "Reference yield 19% ± 7 percentage points across 20 municipal composting facilities in Sri Lanka; https://doi.org/10.3389/fsufs.2021.748391",
+      "uncertainty": "± 0.07 kg/kg (study spread); not a Jordanian measurement",
+      "status": "reference_estimate",
+      "use": "Estimated compost output = received kg x yield (reference estimate, not actual production). Configurable: edit this value."
     }
   },
   "economics": {
@@ -42,11 +50,11 @@
       "value": 0.9,
       "unit": "JOD / L",
       "month": "2026-12",
-      "source": "Diesel 900 fils/L for December 2026: official fuel pricing committee decision as reported via Jordan News Agency (Petra), 2026-11-30. Reference supplied by the project's external technical reviewer. Consistent with secondary sources (TheFuelPrice.com, Edge Consultancy, Jordan News).",
+      "source": "Diesel 900 fils/L for December 2026: official decision of Jordan's Fuel Pricing Committee, reported by the Jordan News Agency (Petra) on 2026-11-30. Consistent with secondary sources (TheFuelPrice.com, Edge Consultancy, Jordan News).",
       "url": "https://petra.gov.jo/phpvms/index.php/ar/news/تخفيض_أسعار_البنزين_بنوعيه_50_فلسا_للتر_وتثبيت_أسعار_السولار_والكاز_والغاز",
       "secondary_url": "https://www.memr.gov.jo/EBV4.0/Root_Storage/AR/EB_List_Page/p1-12-2026.pdf",
-      "status": "assumption_reviewer_reported_unverified",
-      "verification_note": "Not personally verified by the project owner. Not machine-verified by the system: the Petra URL returned 'content not available' on 2026-12-06 and the MEMR PDF text could not be extracted. Treat as a reported value with low uncertainty; re-check before final reporting.",
+      "status": "official_verified",
+      "verification_note": "Verified by the project owner on 2026-12-15 against the official Fuel Pricing Committee decision for December 2026 (Petra, 2026-11-30). Applies to December 2026 only.",
       "proposal_example_value": 0.7
     }
   },

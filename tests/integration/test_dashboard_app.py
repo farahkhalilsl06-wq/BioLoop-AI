@@ -216,7 +216,7 @@ def test_plans_map_and_impact_report_match_database(db):
     metrics = {m.label: m.value for m in at.metric}
     assert metrics["الوزن المستلم (المُستعاد فعلياً)"] == f"{received:.0f} كغ"
     assert metrics["الوزن المحجوز"] == f"{booked:.0f} كغ"
-    assert any("unverified" in m.value for m in at.markdown)          # diesel assumption label visible
+    assert any("official_verified" in m.value for m in at.markdown)   # diesel source status visible
     assert any(h.value == "تقرير حسب المصدر" for h in at.subheader) and "المستلم فعلي / مُحاكى" in metrics
 
 

@@ -90,6 +90,6 @@ def test_reset_requires_exact_confirmation_and_default_schema():
         dd.reset_dashboard(None, "bioloop_dashboard_test", "RESET bioloop_dashboard")
 
 
-def test_diesel_price_is_labeled_unverified():
+def test_diesel_price_is_labeled_official_verified():
     d = dd.diesel_price()
-    assert d["value"] == 0.9 and "unverified" in d["status"]
+    assert d["value"] == 0.9 and d["status"] == "official_verified" and "Petra" in d["note"]

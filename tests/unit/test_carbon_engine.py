@@ -139,5 +139,16 @@ def test_zero_received_gives_no_intensity_division():
 def test_factor_file_documents_assumptions_and_version():
     assert F.version and F.values["kg_per_short_ton"] == 907.185
     joined = " ".join(F.assumptions)
-    assert "composting_energy_kgco2e_per_kg" in joined and "diesel_price_jod_per_l" in joined  # reviewer-reported, unverified
+    assert "composting_energy_kgco2e_per_kg" in joined and "diesel_price_jod_per_l" not in joined  # diesel verified
+
+
+def test_compost_estimate_is_reference_and_never_invents_zero():
+    import dataclasses
+    from bioloop.reports import COMPOST_NOTE, compost_estimate
+    assert F.values["compost_yield_kg_per_kg"] == 0.19
+    assert compost_estimate(1000.0, F) == pytest.approx(190.0) and compost_estimate(0.0, F) == 0.0
+    assert compost_estimate(None, F) is None                                  # missing weight stays missing
+    no_factor = dataclasses.replace(F, values={k: v for k, v in F.values.items() if k != "compost_yield_kg_per_kg"})
+    assert compost_estimate(1000.0, no_factor) is None                        # missing factor stays missing
+    assert "REFERENCE ESTIMATE" in COMPOST_NOTE and "not actual production" in COMPOST_NOTE
     assert {"transport", "landfill_avoided", "composting"} <= F.boundaries.keys()

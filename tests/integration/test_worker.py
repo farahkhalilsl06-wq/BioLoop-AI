@@ -340,6 +340,11 @@ def test_source_reports_allocate_shared_trips_without_double_counting(db):
     assert sum(r["received_estimate"]["net_avoided_kgco2e"] for r in reps) == pytest.approx(total["net_avoided_kgco2e"])
     assert sum(r["received_simulated_kg"] for r in reps) == pytest.approx(total["received_kg"])
     assert all(r["received_actual_kg"] == 0 and r["compost_production_kg"] is None for r in reps)  # simulated only
+    assert all(r["estimated_compost_actual_kg"] == 0 and r["estimated_compost_simulated_kg"] ==
+               pytest.approx(0.19 * r["received_simulated_kg"]) for r in reps)
+    assert total["estimated_compost_kg"] == pytest.approx(0.19 * total["received_kg"])
+    assert total["estimated_compost_from_simulated_kg"] == pytest.approx(total["estimated_compost_kg"])
+    assert sum(r["estimated_compost_simulated_kg"] for r in reps) == pytest.approx(total["estimated_compost_kg"])
     assert sum(r["registered_kg"] for r in reps) == pytest.approx(float(count(db, "select sum(weight_kg) from requests")))
     rej = next(r for r in reps if r["rejected_kg"] > 0)
     assert rej["recommendations"] and all(x["evidence"] and x["action"] for x in rej["recommendations"])

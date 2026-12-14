@@ -25,6 +25,16 @@ COMPARE_KEYS = ("received_kg", "counted_kg", "distance_km", "fuel_l", "total_cos
                 "transport_kgco2e", "net_avoided_kgco2e", "net_kgco2e_per_tonne", "fulfillment_rate")
 
 
+COMPOST_NOTE = ("REFERENCE ESTIMATE of compost output = weight x compost_yield_kg_per_kg (0.19 +/- 0.07, 20 Sri Lankan "
+                "facilities, doi:10.3389/fsufs.2021.748391); not actual production, not a Jordanian measurement.")
+
+
+def compost_estimate(kg: float | None, factors: Factors) -> float | None:
+    """Reference compost estimate; None (never 0) when the weight or the yield factor is missing."""
+    y = factors.values.get("compost_yield_kg_per_kg")
+    return None if y is None or kg is None else kg * y
+
+
 def generate_report(conn: psycopg.Connection, period_start: date, period_end: date,
                     basis: str = "received_actual", kind: str = "on_demand", factors: Factors | None = None,
                     store: bool = True, period_key: str | None = None) -> dict:
@@ -49,6 +59,7 @@ def generate_report(conn: psycopg.Connection, period_start: date, period_end: da
     result = impact(trip_inputs, composted, factors, basis)
     received_requests = sum(1 for r in requests if str(r.status) == "received")
     simulated = sum(1 for b in bookings if b["status"] == "received" and b["simulated"])
+    simulated_kg = sum(float(b["received_kg"] or 0) for b in bookings if b["status"] == "received" and b["simulated"])
     warnings = []
     if result.get("missing"):
         warnings.append(f"missing emission/cost factors: {', '.join(result['missing'])}; affected values suspended")
@@ -72,6 +83,10 @@ def generate_report(conn: psycopg.Connection, period_start: date, period_end: da
                                       "transport_kgco2e", "avoided_landfill_kgco2e", "composting_total_kgco2e",
                                       "net_avoided_kgco2e", "net_kgco2e_per_tonne", "status", "missing")},
         "simulated_receipts": simulated, "warnings": warnings,
+        "estimated_compost_kg": compost_estimate(composted, factors),
+        **({"estimated_compost_from_simulated_kg": compost_estimate(simulated_kg, factors)}
+           if basis == "received_actual" else {}),
+        "compost_note": COMPOST_NOTE,
         "factors_version": factors.version, "factor_assumptions": [a.split(":")[0] for a in factors.assumptions],
         "note": ("Only received weight counts as recovered." if basis == "received_actual"
                  else "PLANNED ESTIMATE from executed plans; not recovered weight."),
@@ -224,6 +239,7 @@ def source_report(conn: psycopg.Connection, source_id: str, period_start: date, 
             return {"status": "suspended_missing_factors"}
         n = net_co2e(composted, alloc["transport_kgco2e"], factors)
         return {"counted_kg": composted, "landfill_diversion_kg": composted,
+                "estimated_compost_kg": compost_estimate(composted, factors),
                 **{k: n[k] for k in ("avoided_landfill_kgco2e", "composting_total_kgco2e", "net_avoided_kgco2e")}}
 
     issues = [{"request_id": i.request_id, "issue": i.code, "evidence": i.message,
@@ -240,8 +256,10 @@ def source_report(conn: psycopg.Connection, source_id: str, period_start: date, 
                       "method": "per trip, by the source's share of the trip's booked weight"},
         "received_estimate": estimate(recv_actual + recv_sim),
         "planned_estimate": estimate(booked),
-        "compost_production_kg": None,
-        "compost_note": "not available: no documented compost-yield conversion factor in data/emission_factors.json",
+        "compost_production_kg": None,   # actual production is not recorded
+        "estimated_compost_actual_kg": compost_estimate(recv_actual, factors),
+        "estimated_compost_simulated_kg": compost_estimate(recv_sim, factors),
+        "compost_note": "actual production not recorded; " + COMPOST_NOTE,
         "recommendations": issues,
         "notes": ["All data synthetic.",
                   "received_estimate includes SIMULATED receipts when received_simulated_kg > 0; actual = field records.",
