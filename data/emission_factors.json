@@ -1,0 +1,62 @@
+{
+  "version": "2026-12-06.4",
+  "notes": "US EPA factors are reference values, not Jordanian measurements. Results are forward-looking estimates, not field reductions or carbon credits. Avoided landfill and composting factors exclude reference transport and soil/fertilizer benefits (to avoid double counting with modeled transport).",
+  "factors": {
+    "diesel_co2_kg_per_l": {
+      "value": 2.7,
+      "unit": "kg CO2 / L diesel",
+      "source": "Proposal assumption; consistent with EPA GHG Emission Factors Hub 2025 diesel CO2 (10.21 kg/gal = 2.697 kg/L)",
+      "url": "https://www.epa.gov/climateleadership/ghg-emission-factors-hub",
+      "uncertainty": "CO2 only; CH4/N2O added only when suitable mobile-source factors are documented",
+      "status": "documented",
+      "dataset": "EPA GHG Emission Factors Hub 2025"
+    },
+    "landfill_mtco2e_per_short_ton": {
+      "value": 0.24,
+      "unit": "metric t CO2e / US short ton (fruits & vegetables, landfill with gas recovery and flaring)",
+      "source": "EPA WARM v16, Dec 2023, Organic Materials chapter, Tables 1-43, 1-47, 1-48 (as cited in proposal)",
+      "url": "https://www.epa.gov/system/files/documents/2023-12/warm_organic_materials_v16_dec.pdf",
+      "uncertainty": "Depends strongly on landfill gas management; Amman landfill conditions not measured",
+      "status": "documented",
+      "dataset": "EPA WARM v16 (Dec 2023)"
+    },
+    "composting_fugitive_mtco2e_per_short_ton": {
+      "value": 0.08,
+      "unit": "metric t CO2e / US short ton (fugitive CH4/N2O from composting)",
+      "source": "EPA WARM v16, Dec 2023, Organic Materials chapter (as cited in proposal)",
+      "url": "https://www.epa.gov/system/files/documents/2023-12/warm_organic_materials_v16_dec.pdf",
+      "uncertainty": "Process-dependent; reference value",
+      "status": "documented",
+      "dataset": "EPA WARM v16 (Dec 2023)"
+    },
+    "composting_energy_kgco2e_per_kg": {
+      "value": 0.00625,
+      "unit": "kg CO2e / kg composted",
+      "source": "ASSUMPTION reproducing the proposal example (5 kg CO2e for 800 kg)",
+      "uncertainty": "Assumed; replace with facility energy data when available",
+      "status": "assumption"
+    }
+  },
+  "economics": {
+    "diesel_price_jod_per_l": {
+      "value": 0.9,
+      "unit": "JOD / L",
+      "month": "2026-12",
+      "source": "Diesel 900 fils/L for December 2026: official fuel pricing committee decision as reported via Jordan News Agency (Petra), 2026-11-30. Reference supplied by the project's external technical reviewer. Consistent with secondary sources (TheFuelPrice.com, Edge Consultancy, Jordan News).",
+      "url": "https://petra.gov.jo/phpvms/index.php/ar/news/تخفيض_أسعار_البنزين_بنوعيه_50_فلسا_للتر_وتثبيت_أسعار_السولار_والكاز_والغاز",
+      "secondary_url": "https://www.memr.gov.jo/EBV4.0/Root_Storage/AR/EB_List_Page/p1-12-2026.pdf",
+      "status": "assumption_reviewer_reported_unverified",
+      "verification_note": "Not personally verified by the project owner. Not machine-verified by the system: the Petra URL returned 'content not available' on 2026-12-06 and the MEMR PDF text could not be extracted. Treat as a reported value with low uncertainty; re-check before final reporting.",
+      "proposal_example_value": 0.7
+    }
+  },
+  "units": {
+    "kg_per_short_ton": 907.185
+  },
+  "boundaries": {
+    "transport": "Tank-to-wheel CO2 from diesel burned on every modeled leg: depot -> pickups -> facility -> depot. Counted once per trip.",
+    "landfill_avoided": "Emissions the same weight would cause in a landfill with gas recovery and flaring; WARM reference transport excluded (our transport is modeled explicitly).",
+    "composting": "Fugitive CH4/N2O from composting + processing energy; soil carbon and fertilizer-offset benefits excluded.",
+    "not_included": "CH4/N2O from vehicle exhaust (no per-litre factor documented in this file), upstream fuel production, vehicle manufacture."
+  }
+}

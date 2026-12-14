@@ -1,0 +1,18 @@
+{
+  "description": "Reproducible event-driven replanning scenarios on the synthetic dataset (service day 2026-12-10). 'pre' events set the initial state before the initial plan; 'event' happens after the plan was proposed and before approval.",
+  "scenarios": [
+    {"id": "S01", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [], "event": {"type": "vehicle_breakdown", "payload": {"vehicle_id": "V1"}}},
+    {"id": "S02", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [], "event": {"type": "vehicle_breakdown", "payload": {"vehicle_id": "V2"}}},
+    {"id": "S03", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [], "event": {"type": "facility_capacity_drop", "payload": {"facility_id": "F1", "new_capacity_kg": 300}}},
+    {"id": "S04", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [], "event": {"type": "facility_capacity_drop", "payload": {"facility_id": "F1", "new_capacity_kg": 100}}},
+    {"id": "S05", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [], "event": {"type": "facility_capacity_drop", "payload": {"facility_id": "F2", "new_capacity_kg": 200}}},
+    {"id": "S06", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [], "event": {"type": "facility_capacity_drop", "payload": {"facility_id": "F2", "new_capacity_kg": 0}}},
+    {"id": "S07", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [], "event": {"type": "goal_change", "payload": {"mode": "target", "target_kg": 600}}},
+    {"id": "S08", "goal": {"mode": "target", "target_kg": 800}, "pre": [], "event": {"type": "goal_change", "payload": {"mode": "max_recovery", "target_kg": 1200}}},
+    {"id": "S09", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [{"type": "vehicle_breakdown", "payload": {"vehicle_id": "V2"}}], "event": {"type": "vehicle_available", "payload": {"vehicle_id": "V2"}}},
+    {"id": "S10", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [{"type": "facility_capacity_drop", "payload": {"facility_id": "F1", "new_capacity_kg": 300}}], "event": {"type": "vehicle_breakdown", "payload": {"vehicle_id": "V1"}}},
+    {"id": "S11", "goal": {"mode": "target", "target_kg": 800}, "pre": [], "event": {"type": "facility_capacity_drop", "payload": {"facility_id": "F1", "new_capacity_kg": 450}}},
+    {"id": "S12", "goal": {"mode": "target", "target_kg": 800}, "pre": [], "event": {"type": "vehicle_breakdown", "payload": {"vehicle_id": "V2"}}},
+    {"id": "S13", "goal": {"mode": "max_recovery", "target_kg": 800}, "pre": [{"type": "vehicle_breakdown", "payload": {"vehicle_id": "V1"}}], "event": {"type": "facility_capacity_drop", "payload": {"facility_id": "F2", "new_capacity_kg": 150}}}
+  ]
+}

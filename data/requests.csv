@@ -1,0 +1,21 @@
+id,source_id,service_date,waste_type,weight_kg,sorted,contaminated,window_start,window_end,service_min,status,note
+R01,S1,2026-12-10,vegetable,120,true,false,08:00,11:00,10,pending,
+R02,S1,2026-12-10,fruit,90,true,false,08:00,11:00,10,pending,
+R03,S1,2026-12-10,vegetable,150,true,false,09:00,12:00,10,pending,
+R04,S1,2026-12-10,green,60,true,false,10:00,13:00,10,pending,
+R05,S2,2026-12-10,vegetable,80,true,false,08:30,11:30,10,pending,
+R06,S2,2026-12-10,fruit,70,true,false,09:00,12:00,10,pending,
+R07,S2,2026-12-10,vegetable,,true,false,09:00,12:00,10,pending,SCENARIO missing weight
+R08,S2,2026-12-10,fruit,55,true,false,10:00,13:00,10,pending,
+R09,S3,2026-12-10,food_prep,65,true,false,07:30,10:00,10,pending,
+R10,S3,2026-12-10,fruit,40,true,false,09:00,12:00,10,pending,
+R11,S3,2026-12-10,vegetable,50,true,false,10:00,13:00,10,pending,
+R12,S3,2026-12-10,food_prep,45,true,true,09:00,12:00,10,pending,SCENARIO contaminated
+R13,S4,2026-12-10,food_prep,75,true,false,08:00,11:00,10,pending,
+R14,S4,2026-12-10,vegetable,60,true,false,09:00,12:00,10,pending,
+R15,S4,2026-12-10,vegetable,50,,false,09:00,12:00,10,pending,SCENARIO missing sorting info
+R16,S4,2026-12-10,fruit,35,true,false,11:00,14:00,10,pending,
+R17,S5,2026-12-10,fruit,85,true,false,08:00,10:30,10,pending,
+R18,S5,2026-12-10,unknown,40,true,false,09:00,12:00,10,pending,SCENARIO unknown material type
+R19,S5,2026-12-10,vegetable,70,true,false,09:30,12:30,10,pending,
+R20,S5,2026-12-10,green,100,true,false,16:00,18:00,10,pending,SCENARIO time window outside shifts and receiving hours

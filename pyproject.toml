@@ -1,0 +1,12 @@
+[project]
+name = "bioloop"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = [
+    "integration: needs real external services configured in .env (Supabase, SMTP, OpenAI, OSRM)",
+]
+addopts = "-m 'not integration' --tb=short"

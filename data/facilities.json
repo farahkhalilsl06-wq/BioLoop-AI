@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "facilities": [
+    {"id": "F1", "name": "Synthetic Composting Facility A (Marka North area)", "lat": 31.9930, "lon": 35.9960,
+     "capacity_kg_day": 600, "accepted_types": ["vegetable", "fruit", "green"],
+     "receive_from": "08:00", "receive_to": "16:00", "unload_min": 20},
+    {"id": "F2", "name": "Synthetic Composting Facility B (Al-Qweismeh area)", "lat": 31.9120, "lon": 35.9440,
+     "capacity_kg_day": 500, "accepted_types": ["vegetable", "fruit", "food_prep"],
+     "receive_from": "09:00", "receive_to": "14:00", "unload_min": 15}
+  ]
+}

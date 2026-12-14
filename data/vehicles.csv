@@ -1,0 +1,3 @@
+id,name,depot_id,capacity_kg,fuel_l_per_100km,fixed_cost_jod_per_trip,variable_cost_jod_per_km,shift_start,shift_end,status
+V1,Synthetic Truck 1,D1,600,16,3.0,0.02,07:00,15:00,available
+V2,Synthetic Light Van 1,D1,400,8,5.0,0.04,07:00,15:00,available

@@ -1,0 +1,6 @@
+id,name,kind,area,lat,lon,open_from,open_to
+S1,Synthetic Produce Market 1,market,Downtown (Al-Balad),31.9516,35.9343,07:00,14:00
+S2,Synthetic Produce Market 2,market,Jabal Al-Hussein,31.9686,35.9175,07:00,14:00
+S3,Synthetic Hotel 1,hotel,Shmeisani,31.9726,35.9000,07:00,15:00
+S4,Synthetic Restaurant 1,restaurant,Sweifieh,31.9567,35.8603,08:00,15:00
+S5,Synthetic Hotel 2,hotel,Abdoun,31.9447,35.8820,07:00,15:00
