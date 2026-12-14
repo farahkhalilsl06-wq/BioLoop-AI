@@ -181,6 +181,7 @@ def test_report_counts_only_received_weight(conn):
     assert f"'received_kg': {round(expected_received, 3)}" in rep
     assert f"'booked_not_received_kg': {round(booked_total - expected_received, 3)}" in rep
     assert "'basis': 'received_actual'" in rep
+    assert "'recommendations': [{'plan_id':" in rep and "'variants_checked': " in rep   # deterministic simulation
 
 
 def test_logs_are_sanitized(conn):

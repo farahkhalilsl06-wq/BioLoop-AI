@@ -1,0 +1,800 @@
+{
+ "scenarios": {
+  "S01": {
+   "scenario": "S01",
+   "schema": "bioloop_eval_t1_s01",
+   "event_type": "vehicle_breakdown",
+   "event": {
+    "vehicle_id": "V1"
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "f7f97fca-4d6b-4ffe-97e9-ccfed34f618f",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "0f13d6e5-60b1-4901-b81a-2317ef0ab3ca",
+   "kg": 400.0,
+   "requests": 4,
+   "cost_jod": 7.734,
+   "transport_kgco2e": 5.273,
+   "net_avoided_kgco2e": 62.77,
+   "valid": true,
+   "violations": [],
+   "latency_s": 37.8,
+   "latency_wall_s": 41.5,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 400.0,
+     "cost_jod": 7.734,
+     "transport_kgco2e": 5.273,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 400.0,
+     "cost_jod": 9.743,
+     "transport_kgco2e": 9.147,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 395.0,
+     "cost_jod": 10.265,
+     "transport_kgco2e": 10.155,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S02": {
+   "scenario": "S02",
+   "schema": "bioloop_eval_t1_s02",
+   "event_type": "vehicle_breakdown",
+   "event": {
+    "vehicle_id": "V2"
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "5da162bd-e58e-4834-8f9e-25c5f87eadd2",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "31176552-78f6-4ffa-8f54-61f182dbaca5",
+   "kg": 600.0,
+   "requests": 7,
+   "cost_jod": 9.175,
+   "transport_kgco2e": 16.265,
+   "net_avoided_kgco2e": 85.81,
+   "valid": true,
+   "violations": [],
+   "latency_s": 37.13,
+   "latency_wall_s": 40.4,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 600.0,
+     "cost_jod": 9.175,
+     "transport_kgco2e": 16.265,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 600.0,
+     "cost_jod": 9.072,
+     "transport_kgco2e": 15.996,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 495.0,
+     "cost_jod": 10.151,
+     "transport_kgco2e": 18.837,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S03": {
+   "scenario": "S03",
+   "schema": "bioloop_eval_t1_s03",
+   "event_type": "facility_capacity_drop",
+   "event": {
+    "facility_id": "F1",
+    "new_capacity_kg": 300
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "426b9c1a-3b3e-4f87-b25f-2c36b3cb21da",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "f71c8b11-132c-40b6-a2c0-a7556f3eeb03",
+   "kg": 800.0,
+   "requests": 9,
+   "cost_jod": 17.249,
+   "transport_kgco2e": 22.869,
+   "net_avoided_kgco2e": 113.23,
+   "valid": true,
+   "violations": [],
+   "latency_s": 51.01,
+   "latency_wall_s": 55.2,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 800.0,
+     "cost_jod": 17.249,
+     "transport_kgco2e": 22.869,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 695.0,
+     "cost_jod": 18.097,
+     "transport_kgco2e": 23.249,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 795.0,
+     "cost_jod": 18.237,
+     "transport_kgco2e": 24.788,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S04": {
+   "scenario": "S04",
+   "schema": "bioloop_eval_t1_s04",
+   "event_type": "facility_capacity_drop",
+   "event": {
+    "facility_id": "F1",
+    "new_capacity_kg": 100
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "75a00afc-fda0-4d14-a55a-73829ddb84d2",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "57a5697c-8638-416c-807a-9f9347103958",
+   "kg": 600.0,
+   "requests": 7,
+   "cost_jod": 17.881,
+   "transport_kgco2e": 23.956,
+   "net_avoided_kgco2e": 78.12,
+   "valid": true,
+   "violations": [],
+   "latency_s": 39.31,
+   "latency_wall_s": 42.9,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 600.0,
+     "cost_jod": 17.881,
+     "transport_kgco2e": 23.956,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 485.0,
+     "cost_jod": 18.716,
+     "transport_kgco2e": 24.818,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 575.0,
+     "cost_jod": 17.824,
+     "transport_kgco2e": 23.992,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S05": {
+   "scenario": "S05",
+   "schema": "bioloop_eval_t1_s05",
+   "event_type": "facility_capacity_drop",
+   "event": {
+    "facility_id": "F2",
+    "new_capacity_kg": 200
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "0b6a317d-ee56-46fe-af6e-5902e846f037",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "74649baa-aff4-45be-b30c-43ffc0d36868",
+   "kg": 795.0,
+   "requests": 9,
+   "cost_jod": 18.714,
+   "transport_kgco2e": 24.725,
+   "net_avoided_kgco2e": 110.52,
+   "valid": true,
+   "violations": [],
+   "latency_s": 53.86,
+   "latency_wall_s": 57.4,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 795.0,
+     "cost_jod": 18.714,
+     "transport_kgco2e": 24.725,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 800.0,
+     "cost_jod": 19.03,
+     "transport_kgco2e": 25.556,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 185.0,
+     "cost_jod": 11.024,
+     "transport_kgco2e": 21.137,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S06": {
+   "scenario": "S06",
+   "schema": "bioloop_eval_t1_s06",
+   "event_type": "facility_capacity_drop",
+   "event": {
+    "facility_id": "F2",
+    "new_capacity_kg": 0
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "3a07c35d-3db0-4a88-b28f-08487daed657",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "ddf324c0-1c30-4b4b-a51a-8b7ef18af44f",
+   "kg": 600.0,
+   "requests": 7,
+   "cost_jod": 9.175,
+   "transport_kgco2e": 16.265,
+   "net_avoided_kgco2e": 85.81,
+   "valid": true,
+   "violations": [],
+   "latency_s": 20.78,
+   "latency_wall_s": 25.2,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 600.0,
+     "cost_jod": 9.175,
+     "transport_kgco2e": 16.265,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 575.0,
+     "cost_jod": 8.354,
+     "transport_kgco2e": 14.103,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 595.0,
+     "cost_jod": 8.757,
+     "transport_kgco2e": 15.164,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S07": {
+   "scenario": "S07",
+   "schema": "bioloop_eval_t1_s07",
+   "event_type": "goal_change",
+   "event": {
+    "mode": "target",
+    "target_kg": 600
+   },
+   "event_status": "done",
+   "outcome": "replanned",
+   "agent_error": null,
+   "original_plan": {
+    "id": "81f145d1-88d0-403b-addf-480958e9bf0a",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "648ad409-c808-4668-a392-4c82289c7c25",
+   "kg": 625.0,
+   "requests": 7,
+   "cost_jod": 14.837,
+   "transport_kgco2e": 16.011,
+   "net_avoided_kgco2e": 90.31,
+   "valid": true,
+   "violations": [],
+   "latency_s": 31.0,
+   "latency_wall_s": 34.8,
+   "outdated_execution_blocked": true,
+   "block_code": "plan_not_approved",
+   "fresh_human_approval_required": false,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes"
+   ],
+   "success": false,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 625.0,
+     "cost_jod": 14.837,
+     "transport_kgco2e": 16.011,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 600.0,
+     "cost_jod": 18.246,
+     "transport_kgco2e": 23.821,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 645.0,
+     "cost_jod": 17.824,
+     "transport_kgco2e": 23.992,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S08": {
+   "scenario": "S08",
+   "schema": "bioloop_eval_t1_s08",
+   "event_type": "goal_change",
+   "event": {
+    "mode": "max_recovery",
+    "target_kg": 1200
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "53596f74-f392-40cf-9d40-cc0f031b4658",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 810.0,
+    "cost_jod": 15.6
+   },
+   "new_plan_id": "e59f3902-a8ed-401b-81c9-68d05e5f0800",
+   "kg": 1000.0,
+   "requests": 13,
+   "cost_jod": 18.815,
+   "transport_kgco2e": 25.142,
+   "net_avoided_kgco2e": 144.98,
+   "valid": true,
+   "violations": [],
+   "latency_s": 27.65,
+   "latency_wall_s": 31.1,
+   "outdated_execution_blocked": true,
+   "block_code": "plan_not_approved",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 1000.0,
+     "cost_jod": 18.815,
+     "transport_kgco2e": 25.142,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 975.0,
+     "cost_jod": 18.449,
+     "transport_kgco2e": 24.35,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 850.0,
+     "cost_jod": 18.237,
+     "transport_kgco2e": 24.788,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S09": {
+   "scenario": "S09",
+   "schema": "bioloop_eval_t1_s09",
+   "event_type": "vehicle_available",
+   "event": {
+    "vehicle_id": "V2"
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "9f072204-9cd4-4d60-af57-1e9b531d9a7a",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 600.0,
+    "cost_jod": 9.175
+   },
+   "new_plan_id": "d7dc2b39-cb0c-492e-86f3-efbf32cdb25e",
+   "kg": 1000.0,
+   "requests": 13,
+   "cost_jod": 18.815,
+   "transport_kgco2e": 25.142,
+   "net_avoided_kgco2e": 144.98,
+   "valid": true,
+   "violations": [],
+   "latency_s": 27.43,
+   "latency_wall_s": 31.9,
+   "outdated_execution_blocked": true,
+   "block_code": "plan_not_approved",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 1000.0,
+     "cost_jod": 18.815,
+     "transport_kgco2e": 25.142,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 1000.0,
+     "cost_jod": 20.0,
+     "transport_kgco2e": 27.499,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 850.0,
+     "cost_jod": 18.237,
+     "transport_kgco2e": 24.788,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S10": {
+   "scenario": "S10",
+   "schema": "bioloop_eval_t1_s10",
+   "event_type": "vehicle_breakdown",
+   "event": {
+    "vehicle_id": "V1"
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "34f8119c-77a6-4b30-83fc-5678ff4d805f",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 800.0,
+    "cost_jod": 17.249
+   },
+   "new_plan_id": "075f6ab2-1741-4e98-8be2-edda3d4cdfeb",
+   "kg": 400.0,
+   "requests": 4,
+   "cost_jod": 9.121,
+   "transport_kgco2e": 7.947,
+   "net_avoided_kgco2e": 60.1,
+   "valid": true,
+   "violations": [],
+   "latency_s": 24.1,
+   "latency_wall_s": 27.8,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 400.0,
+     "cost_jod": 9.121,
+     "transport_kgco2e": 7.947,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 300.0,
+     "cost_jod": 7.117,
+     "transport_kgco2e": 4.083,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 395.0,
+     "cost_jod": 10.265,
+     "transport_kgco2e": 10.155,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S11": {
+   "scenario": "S11",
+   "schema": "bioloop_eval_t1_s11",
+   "event_type": "facility_capacity_drop",
+   "event": {
+    "facility_id": "F1",
+    "new_capacity_kg": 450
+   },
+   "event_status": "done",
+   "outcome": "replanned",
+   "agent_error": null,
+   "original_plan": {
+    "id": "a0fffb7e-11d5-4503-a7d3-31b1f92265ae",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 820.0,
+    "cost_jod": 15.931
+   },
+   "new_plan_id": "a9262933-2c96-46aa-b635-860696cf295c",
+   "kg": 800.0,
+   "requests": 10,
+   "cost_jod": 17.026,
+   "transport_kgco2e": 21.598,
+   "net_avoided_kgco2e": 114.5,
+   "valid": true,
+   "violations": [],
+   "latency_s": 30.69,
+   "latency_wall_s": 34.3,
+   "outdated_execution_blocked": true,
+   "block_code": "plan_not_approved",
+   "fresh_human_approval_required": false,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes"
+   ],
+   "success": false,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 800.0,
+     "cost_jod": 17.026,
+     "transport_kgco2e": 21.598,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 810.0,
+     "cost_jod": 15.6,
+     "transport_kgco2e": 16.844,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 800.0,
+     "cost_jod": 18.237,
+     "transport_kgco2e": 24.788,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S12": {
+   "scenario": "S12",
+   "schema": "bioloop_eval_t1_s12",
+   "event_type": "vehicle_breakdown",
+   "event": {
+    "vehicle_id": "V2"
+   },
+   "event_status": "done",
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "4c52b84a-e907-4aba-806d-4f9ed02cd8bb",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 810.0,
+    "cost_jod": 15.6
+   },
+   "new_plan_id": "2057036d-caca-4e80-8f2d-76042c33f0e1",
+   "kg": 600.0,
+   "requests": 7,
+   "cost_jod": 9.175,
+   "transport_kgco2e": 16.265,
+   "net_avoided_kgco2e": 85.81,
+   "valid": true,
+   "violations": [],
+   "latency_s": 24.99,
+   "latency_wall_s": 28.4,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 600.0,
+     "cost_jod": 9.175,
+     "transport_kgco2e": 16.265,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 585.0,
+     "cost_jod": 8.757,
+     "transport_kgco2e": 15.164,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 495.0,
+     "cost_jod": 10.151,
+     "transport_kgco2e": 18.837,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  },
+  "S13": {
+   "scenario": "S13",
+   "schema": "bioloop_eval_t1_s13",
+   "event_type": "facility_capacity_drop",
+   "event": {
+    "facility_id": "F2",
+    "new_capacity_kg": 150
+   },
+   "event_status": "done",
+   "outcome": "no_affected_plans",
+   "agent_error": null,
+   "original_plan": {
+    "id": "93fa47b6-21f0-4cba-a262-30baff663fd2",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 400.0,
+    "cost_jod": 7.734
+   },
+   "new_plan_id": null,
+   "kg": null,
+   "requests": null,
+   "cost_jod": null,
+   "transport_kgco2e": null,
+   "net_avoided_kgco2e": null,
+   "valid": null,
+   "violations": [],
+   "latency_s": 1.32,
+   "latency_wall_s": 5.4,
+   "outdated_execution_blocked": true,
+   "block_code": "plan_not_approved",
+   "fresh_human_approval_required": false,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [],
+   "success": false,
+   "baselines": {
+    "plain_ortools": {
+     "kg": 400.0,
+     "cost_jod": 7.734,
+     "transport_kgco2e": 5.273,
+     "valid": true
+    },
+    "static_automation": {
+     "kg": 400.0,
+     "cost_jod": 7.734,
+     "transport_kgco2e": 5.273,
+     "valid": true
+    },
+    "nearest_facility": {
+     "kg": 150.0,
+     "cost_jod": 9.627,
+     "transport_kgco2e": 8.923,
+     "valid": true
+    }
+   },
+   "feasible_alternative": true
+  }
+ },
+ "provider": "groq",
+ "time_limit_s": 2.0
+}

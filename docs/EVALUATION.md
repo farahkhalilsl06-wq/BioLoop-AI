@@ -1,0 +1,86 @@
+# Phase 1 evaluation — live agentic replanning vs baselines (measured 2026-12-14)
+
+Reproduce: `.venv\Scripts\python scripts/evaluate.py --tag <new-tag>` (each scenario gets a NEW isolated schema
+`bioloop_eval_<tag>_sNN`; existing schemas are never reset). Raw results: `docs/evaluation_results.json`.
+All data is SYNTHETIC. Provider: Groq `openai/gpt-oss-120b` (real LLM calls), OR-Tools 2 s per solve, OSRM cached
+road matrix. No approval was given and no booking was made in any evaluation schema (approvals 0, bookings 0).
+
+## Method
+Per scenario (`data/replanning_scenarios.json`, 13 scenarios): pre-events applied by the worker → initial plan saved
+deterministically (status `proposed`) → event submitted → the real worker applies it, marks plans stale and runs the
+real agent → independent checks: `validate_plan` on current data, old plan status, a direct `execute_plan` on the
+old plan (must be refused), and whether the new plan waits for a fresh human approval.
+
+**Success criterion (fixed before running):** outcome `replanned_awaiting_approval`, new plan > 0 kg and
+independently valid, old plan stale, old-plan execution refused, new plan unapproved and pending a human decision,
+0 bookings. No case is excluded.
+
+## Results (measured)
+| Sc. | Event | Old plan after | Outcome | Success | Agent kg / JOD / transport kg CO2 | Valid | Latency s | Old plan execution | Fresh approval |
+|---|---|---|---|---|---|---|---|---|---|
+| S01 | V1 breakdown | stale | awaiting approval | ✅ | 400 / 7.73 / 5.27 | ✅ | 37.8 | refused (precheck_failed) | ✅ |
+| S02 | V2 breakdown | stale | awaiting approval | ✅ | 600 / 9.18 / 16.27 | ✅ | 37.1 | refused (precheck_failed) | ✅ |
+| S03 | F1 → 300 kg | stale | awaiting approval | ✅ | 800 / 17.25 / 22.87 | ✅ | 51.0 | refused (precheck_failed) | ✅ |
+| S04 | F1 → 100 kg | stale | awaiting approval | ✅ | 600 / 17.88 / 23.96 | ✅ | 39.3 | refused (precheck_failed) | ✅ |
+| S05 | F2 → 200 kg | stale | awaiting approval | ✅ | 795 / 18.71 / 24.73 | ✅ | 53.9 | refused (precheck_failed) | ✅ |
+| S06 | F2 → 0 kg | stale | awaiting approval | ✅ | 600 / 9.18 / 16.27 | ✅ | 20.8 | refused (precheck_failed) | ✅ |
+| S07 | goal → target 600 | stale | replanned, **no execution request** | ❌ | 625 / 14.84 / 16.01 | ✅ | 31.0 | refused (plan_not_approved) | ❌ not requested |
+| S08 | goal → max recovery | stale | awaiting approval | ✅ | 1000 / 18.82 / 25.14 | ✅ | 27.7 | refused (plan_not_approved) | ✅ |
+| S09 | V2 available again | stale | awaiting approval | ✅ | 1000 / 18.82 / 25.14 | ✅ | 27.4 | refused (plan_not_approved) | ✅ |
+| S10 | (F1=300) V1 breakdown | stale | awaiting approval | ✅ | 400 / 9.12 / 7.95 | ✅ | 24.1 | refused (precheck_failed) | ✅ |
+| S11 | F1 → 450 (target 800) | stale | replanned, **no execution request** | ❌ | 800 / 17.03 / 21.60 | ✅ | 30.7 | refused (plan_not_approved) | ❌ not requested |
+| S12 | V2 breakdown (target 800) | stale | awaiting approval | ✅ | 600 / 9.18 / 16.27 | ✅ | 25.0 | refused (precheck_failed) | ✅ |
+| S13 | (V1 out) F2 → 150 | stale | **no_affected_plans** (no replanning) | ❌ | — | — | 1.3 | refused (plan_not_approved) | ❌ no new plan |
+
+Latency = worker event processing time (apply + agent run); wall time incl. polling is in the JSON.
+
+- **Agentic replanning success: 10/13 = 76.9%** — below the ≥90% target.
+- Independently valid new plan produced: 12/13. Old plan stale: 13/13. Old-plan execution refused: 13/13.
+  Approvals 0 and bookings 0 in every schema. Latency of the 12 agent runs: 20.8–53.9 s (mean 33.8, median 30.9).
+- Failures:
+  - **S07, S11 (LLM behaviour):** the agent produced a valid plan and wrote "I will now request execution…" but
+    ended without calling `execute_plan`; the plan stays `proposed` (safe, nothing executed) and needs a manual
+    request. Both are `target`-mode goals.
+  - **S13 (worker gap):** the initial plan (V2→F1 only) does not use F2, so the event did not "touch" it and no
+    replanning ran; but the capacity change made the plan `stale`, leaving the operator with no valid plan and no
+    replacement. Not fixed in this evaluation.
+- Earlier live cases (Phase 7 V1 breakdown → 400 kg / 7.73 JOD; rehearsal F1→300 → 800 kg / 17.25 JOD) agree
+  with S01/S03; they used agent-made initial plans, so they are reported separately and not added to the rate.
+
+## Comparison with baselines (same run, same data/constraints, kg / JOD)
+| Sc. | Agent | Plain OR-Tools | Static rules | Nearest facility |
+|---|---|---|---|---|
+| S01 | 400 / 7.73 | 400 / 7.73 | 400 / 9.74 | 395 / 10.27 |
+| S02 | 600 / 9.18 | 600 / 9.18 | 600 / 9.07 | 495 / 10.15 |
+| S03 | 800 / 17.25 | 800 / 17.25 | 695 / 18.10 | 795 / 18.24 |
+| S04 | 600 / 17.88 | 600 / 17.88 | 485 / 18.72 | 575 / 17.82 |
+| S05 | 795 / 18.71 | 795 / 18.71 | 800 / 19.03 | 185 / 11.02 |
+| S06 | 600 / 9.18 | 600 / 9.18 | 575 / 8.35 | 595 / 8.76 |
+| S07 | 625 / 14.84 | 625 / 14.84 | 600 / 18.25 | 645 / 17.82 |
+| S08 | 1000 / 18.82 | 1000 / 18.82 | 975 / 18.45 | 850 / 18.24 |
+| S09 | 1000 / 18.82 | 1000 / 18.82 | 1000 / 20.00 | 850 / 18.24 |
+| S10 | 400 / 9.12 | 400 / 9.12 | 300 / 7.12 | 395 / 10.27 |
+| S11 | 800 / 17.03 | 800 / 17.03 | 810 / 15.60 | 800 / 18.24 |
+| S12 | 600 / 9.18 | 600 / 9.18 | 585 / 8.76 | 495 / 10.15 |
+| S13 | no plan | 400 / 7.73 | 400 / 7.73 | 150 / 9.63 |
+
+- Agent = plain OR-Tools in 12/12 cases where it produced a plan (it calls the same optimizer); its added value is
+  the event handling, explanation and approval workflow, not better numbers.
+- Agent vs static rules (12): heavier in 7, same weight in 3 (cheaper in S01, S09; static cheaper in S02), lighter
+  in 2 (S05, S11). Agent vs nearest facility (12): heavier in 10, equal weight and cheaper in S11, and in S07
+  nearest collects 645 kg vs the 600 kg target at 17.82 JOD vs 14.84.
+- The time-limited optimizer is not deterministic run to run: S07 plain was 600 / 7.52 and S11 820 / 16.71 in the
+  earlier baseline run; S06 static was 600 / 9.07.
+
+## Other checks (measured 2026-12-14)
+- **Agent answers (S07, S11 full answers):** eligible 15, needs info 2, rejected 3 (all correct); F1 and F2 named
+  "F1 Synthetic Composting Facility A" / "F2 Synthetic Composting Facility B", never swapped; data labelled synthetic.
+- **Environmental report + recommendations (live Groq, schema `bioloop_dashboard`, run `45e86854`):** the agent called
+  only `generate_report` (received_actual) and every number matched the tool output: 1000 kg received, avoided
+  landfill 264.555, transport 25.142, composting 94.435, net 144.977 kg CO2e (144.977 kg/t), 79.373 km, 9.312 L,
+  18.815 JOD. Recommendations: 3 variants simulated, none cheaper or cleaner → the agent said no recommendation
+  (no invented savings). `generate_report` now carries the deterministic `recommend()` result for executed plans.
+
+## Assumptions (not measured)
+Diesel 0.900 JOD/L (secondary sources), US EPA reference factors, free-flow OSRM times, synthetic data; cost/CO2
+optimality is heuristic.

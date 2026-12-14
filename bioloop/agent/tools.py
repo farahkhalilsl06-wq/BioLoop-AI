@@ -21,6 +21,7 @@ from bioloop.models import Goal
 from bioloop.optimizer import optimize
 from bioloop.osrm import Matrix
 from bioloop.plans import PlanError, get_plan, save_plan
+from bioloop.recommendations import recommend as _recommend
 from bioloop.reports import generate_report as _report
 from bioloop.validation import validate_plan as _validate_plan, validate_requests as _validate_requests
 
@@ -271,7 +272,8 @@ def generate_report(ctx: RunContextWrapper[AgentContext], basis: Literal["receiv
                     = "received_actual", period_start: str | None = None, period_end: str | None = None) -> str:
     """Build an impact report from database records for a period (YYYY-MM-DD; default: the planning day).
     basis='received_actual' counts only received weight as recovered; 'planned_estimate' uses executed plans'
-    planned loads. Booked but not received weight is shown separately."""
+    planned loads. Booked but not received weight is shown separately. 'recommendations' lists, per executed plan
+    in the period, OR-Tools simulations at the same weight (simulation only; savings exist only if listed)."""
     c = ctx.context
     args = {"basis": basis, "period_start": period_start, "period_end": period_end}
     try:
@@ -281,6 +283,16 @@ def generate_report(ctx: RunContextWrapper[AgentContext], basis: Literal["receiv
         return _out(c, "generate_report", args, {"error": "invalid_date", "detail": "use YYYY-MM-DD"})
     rep = _report(c.conn, start, end, basis=basis)
     payload = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in rep.items()}
+    ds = None
+    payload["recommendations"] = []
+    for (pid,) in c.conn.execute("select id::text from plans where status = 'executed' and service_date between %s "
+                                 "and %s order by created_at limit 2", (start, end)).fetchall():
+        ds = ds or load_snapshot(c.conn)[0]
+        r = _recommend(get_plan(c.conn, pid)[0], ds, c.matrix)
+        payload["recommendations"].append({
+            "plan_id": pid, "variants_checked": len(r["checked"]), "message": r["message"],
+            "found": [{k: x[k] for k in ("recommendation", "same_weight_kg", "cost_saving_jod", "co2_saving_kg", "status")}
+                      for x in r["recommendations"]]})
     return _out(c, "generate_report", args, payload)
 
 
