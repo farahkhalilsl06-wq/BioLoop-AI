@@ -1,4 +1,4 @@
-"""Run the BioLoop AI event worker (see bioloop/worker.py).
+r"""Run the BioLoop AI event worker (see bioloop/worker.py).
 
 Usage: .venv\Scripts\python scripts/run_worker.py --schema bioloop_events_demo [--poll 10] [--once]
        [--clock 2026-12-14T08:00+03:00] [--no-reports]

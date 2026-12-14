@@ -5,7 +5,7 @@ A carbon-aware agent that plans the collection of sorted organic waste from mark
 > **Data notice:** all sources, facilities, vehicles and requests in `data/` are **synthetic** and do not represent real businesses. Road distances will come from OpenStreetMap via OSRM. Emission factors are US EPA reference values, not Jordanian measurements.
 
 ## Stack
-Python 3.13 · OpenAI Agents SDK (model: OpenAI GPT-OSS 120B hosted by Groq; OpenAI API optional) · Supabase (PostgreSQL) · Google OR-Tools · OSRM/OpenStreetMap · Streamlit + Folium · Pandas/NumPy · SMTP · Python event worker.
+Python 3.13 · OpenAI Agents SDK (active model: OpenAI gpt-4.1-mini; fallback: OpenAI GPT-OSS 120B hosted by Groq via LLM_PROVIDER=groq) · Supabase (PostgreSQL) · Google OR-Tools · OSRM/OpenStreetMap · Streamlit + Folium · Pandas/NumPy · SMTP · Python event worker.
 
 ## Setup (Windows)
 ```powershell
@@ -25,8 +25,10 @@ copy .env.example .env      # then fill in your own values (never commit .env)
 cd C:\Users\Syndictech\BioLoop-AI
 .venv\Scripts\python -m streamlit run app\streamlit_app.py
 ```
-Opens http://localhost:8501. Data lives in the sandbox schema `bioloop_dashboard` (created and seeded on first
-start); `public`, `bioloop_sandbox` and `bioloop_demo_user` are never written. Optional:
+Opens http://localhost:8501 on the AI Agent page. Five sections (Arabic labels): AI Agent, Collection Plans,
+Approvals & Execution, Events & Replanning, Impact Reports; Overview, Operations Data and technical details are
+under the sidebar's "⚙️ متقدم" (Advanced) expander. Data lives in the sandbox schema `bioloop_dashboard` (created and
+seeded on first start); `public`, `bioloop_sandbox` and `bioloop_demo_user` are never written. Optional:
 `$env:BIOLOOP_DASHBOARD_SCHEMA="bioloop_dashboard_2"` (must start with `bioloop_`). Do not deploy publicly.
 
 ## Event workflow demo (two PowerShell terminals, same isolated schema)

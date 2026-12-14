@@ -85,28 +85,26 @@ def _route_details(p, ds) -> dict:
     req = {r.id: r for r in ds.requests}
     names = {ds.depot.id: ds.depot.name, **{s.id: f"{s.name}, {s.area}" for s in ds.sources},
              **{f.id: f.name for f in ds.facilities}}
-    places, routes = {}, []
+    routes = []
     for r in p.routes:
         stops, prev = [], 0.0
         for s in r.stops:
-            if s.kind == "pickup":
+            if s.kind == "pickup":   # names inline: the model reliably copies them, a separate lookup it skips
                 src = req[s.node].source_id if s.node in req else None
-                places[src or s.node] = names.get(src, "unavailable")
-                stops.append(f"{s.node}@{src or 'unavailable'} +{s.load_kg - prev:g}kg arr {_clock(s.arrival_min)} "
-                             f"dep {_clock(s.departure_min)}")
+                stops.append(f"{s.node} @ {src or 'unavailable'} {names.get(src, 'unavailable')} "
+                             f"+{s.load_kg - prev:g}kg arr {_clock(s.arrival_min)} dep {_clock(s.departure_min)}")
             elif s.kind == "facility":
-                places[s.node] = names.get(s.node, "unavailable")
-                stops.append(f"{s.node} unload {prev:g}kg arr {_clock(s.arrival_min)} dep {_clock(s.departure_min)}")
+                stops.append(f"{s.node} {names.get(s.node, 'unavailable')} unload {prev:g}kg "
+                             f"arr {_clock(s.arrival_min)} dep {_clock(s.departure_min)}")
             else:   # depot: first = departure, last = return
-                places[s.node] = names.get(s.node, "unavailable")
-                stops.append(f"{s.node} depart {_clock(s.departure_min)}" if not stops
-                             else f"{s.node} return arr {_clock(s.arrival_min)}")
+                stops.append(f"{s.node} depot depart {_clock(s.departure_min)}" if not stops
+                             else f"{s.node} depot return arr {_clock(s.arrival_min)}")
             prev = s.load_kg
         routes.append({"vehicle": r.vehicle_id, "facility": r.facility_id, "kg": round(r.load_kg, 1),
                        "km": round(r.distance_km, 1), "min": round(r.duration_min), "stops": stops})
-    return {"routes": routes, "places": places,
-            "stop_format": "request@source +pickup_kg arr HH:MM dep HH:MM (dep includes waiting for the window and "
-                           "service); times are free-flow road times, no traffic"}
+    return {"routes": routes,
+            "stop_format": "request @ source_id source_name +pickup_kg arr HH:MM dep HH:MM (dep includes waiting for "
+                           "the window and service); times are free-flow road times, no traffic"}
 
 
 @function_tool(strict_mode=False)   # optional args may be omitted (Groq validates calls)

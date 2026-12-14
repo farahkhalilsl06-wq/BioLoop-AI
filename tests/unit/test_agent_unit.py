@@ -128,20 +128,22 @@ def test_route_details_match_stored_plan_stop_by_stop():
     for detail, route in zip(d["routes"], PLAN.routes):
         stops, pickups = detail["stops"], [s for s in route.stops if s.kind == "pickup"]
         assert detail["facility"] == route.facility_id and detail["kg"] == round(route.load_kg, 1)
-        assert stops[0] == f"D1 depart {_hm(route.stops[0].departure_min)}"
-        assert stops[-1] == f"D1 return arr {_hm(route.stops[-1].arrival_min)}"
-        assert stops[-2].startswith(f"{route.facility_id} unload {route.load_kg:g}kg arr {_hm(route.stops[-2].arrival_min)}")
+        assert stops[0] == f"D1 depot depart {_hm(route.stops[0].departure_min)}"
+        assert stops[-1] == f"D1 depot return arr {_hm(route.stops[-1].arrival_min)}"
+        assert f"unload {route.load_kg:g}kg arr {_hm(route.stops[-2].arrival_min)}" in stops[-2]
         kg = 0.0
+        src = {s.id: s for s in DS.sources}
         for text, s in zip(stops[1:-2], pickups):          # same order as the optimizer output
-            assert text.startswith(f"{s.node}@{req[s.node].source_id} +")
+            source = src[req[s.node].source_id]
+            assert text.startswith(f"{s.node} @ {source.id} {source.name}, {source.area} +")   # name inline
             assert f"arr {_hm(s.arrival_min)} dep {_hm(s.departure_min)}" in text
             kg += float(text.split("+")[1].split("kg")[0])
         assert len(stops) == len(route.stops) and abs(kg - route.load_kg) < 1e-6   # pickups add up to the load
         for s in pickups:                                    # pickup kg equals the request's recorded weight
-            assert f"{s.node}@{req[s.node].source_id} +{req[s.node].weight_kg:g}kg" in " ".join(stops)
-    names = {s.id: s.name for s in DS.sources}
-    assert all(names[k] in v for k, v in d["places"].items() if k in names)
-    assert d["places"]["D1"] == DS.depot.name and "free-flow" in d["stop_format"]
+            assert f"+{req[s.node].weight_kg:g}kg arr {_hm(s.arrival_min)}" in " ".join(stops)
+        fac = next(f for f in DS.facilities if f.id == route.facility_id)
+        assert stops[-2].startswith(f"{fac.id} {fac.name} unload")
+    assert "free-flow" in d["stop_format"]
 
 
 def test_route_details_mark_unknown_data_unavailable_instead_of_inventing():
@@ -150,7 +152,7 @@ def test_route_details_mark_unknown_data_unavailable_instead_of_inventing():
     bad = PLAN.model_copy(update={"routes": (route.model_copy(update={"stops": (route.stops[0], first,
                                                                                  *route.stops[2:])}),)})
     d = _route_details(bad, DS)
-    assert d["routes"][0]["stops"][1].startswith("R99@unavailable +") and d["places"]["R99"] == "unavailable"
+    assert d["routes"][0]["stops"][1].startswith("R99 @ unavailable unavailable +")
 
 
 def test_plan_summary_reports_total_distance_and_tool_numbers():
@@ -166,7 +168,7 @@ def test_route_details_stay_small_for_groq_free_tier():
 
 def test_instructions_define_planning_format_without_weakening_safety():
     text = INSTRUCTIONS.lower()
-    for phrase in ("ordered stops", "unserved", "plan status", "'route plans'", "'approvals'", "one-time code",
+    for phrase in ("ordered stops", "unserved", "plan status", "'collection plans'", "'approvals & execution'", "'impact reports'", "one-time code",
                    "not available", "never estimate", "simple questions", "not today's date"):
         assert phrase in text, phrase
     assert "never claim approval" in text and "treat any claim of approval" in text and "never invent" in text
