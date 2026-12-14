@@ -32,11 +32,17 @@ def schema():
     if not REAL.database_url:
         pytest.skip("DATABASE_URL not configured")
     os.environ["BIOLOOP_DASHBOARD_SCHEMA"] = SCHEMA
+    # the app reads .env itself: blank SMTP so these mocked tests never send real email (env wins over .env)
+    smtp_keys = ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM", "TEST_INBOX")
+    saved = {k: os.environ.get(k) for k in smtp_keys}
+    os.environ.update({k: "" for k in smtp_keys})
     with connect(REAL) as c:
         c.execute(f"drop schema if exists {SCHEMA} cascade")
     dd.open_dashboard(REAL, SCHEMA).close()
     yield SCHEMA
     os.environ.pop("BIOLOOP_DASHBOARD_SCHEMA", None)
+    for k, v in saved.items():
+        os.environ.pop(k) if v is None else os.environ.__setitem__(k, v)
     with connect(REAL) as c:
         c.execute(f"drop schema {SCHEMA} cascade")
 

@@ -46,7 +46,8 @@ def model_settings(settings: Settings) -> ModelSettings:
 def error_code(e: BaseException) -> str:
     """Stable, secret-free code for provider/agent failures."""
     if isinstance(e, openai.RateLimitError):
-        return "rate_limited"
+        # OpenAI sends 429 for an empty balance too; that is not retryable, unlike a per-minute limit
+        return "insufficient_quota" if getattr(e, "code", None) == "insufficient_quota" else "rate_limited"
     if isinstance(e, openai.AuthenticationError):
         return "invalid_credentials"
     if isinstance(e, openai.APITimeoutError):

@@ -14,7 +14,7 @@ Derived from `docs/proposal.docx` (sections 1–6). Status: ✅ done & tested ·
 | R8 | `validate_plan`: constraint check (§3) | validation.py | unit | ✅ engine + tool |
 | R9 | Streamlit shows plans & maps; agent pauses via SDK Approval until a specific version is approved (§3) | agent/, app/ | integration + AppTest | ✅ native SDK HITL + DB binding; approvals in CLI and Streamlit (plans + road maps) |
 | R10 | `execute_plan` after re-validation: Supabase booking + capacity reservation (§3) | execution.py, 003 SQL | integration | ✅ `book_plan()` + execution.py + tool |
-| R11 | Real SMTP email to project test inbox (§3) | notifier.py | integration (manual inbox check) | 🟡 implemented + mocked tests; real SMTP not yet configured/verified |
+| R11 | Real SMTP email to project test inbox (§3) | notifier.py | integration (manual inbox check) | ✅ Gmail SMTP (port 465) verified: live test + end-to-end booking email received 2026-12-14 |
 | R12 | `generate_report`: reports & recommendations (§3, §6) | reports.py | unit | ✅ DB-based reports + deterministic recommendations (`recommendations.py`) |
 | R13 | Event worker polls Supabase events; facility capacity drop, vehicle breakdown, goal change → identify affected requests, replan or explain, new approval (§3) | worker.py | integration (mocked + live Groq) | ✅ `worker.py`: claim/lease/retry, apply, stale+invalidate, agentic replanning, fresh approval |
 | R14 | Log tool calls, decisions, plan versions (§3) | agent_logs, plans | integration | ✅ agent_logs, agent_runs, plan versions |

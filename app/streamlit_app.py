@@ -29,11 +29,13 @@ from bioloop.osrm import load_cache, locations  # noqa: E402
 from bioloop.plans import PlanError, get_plan  # noqa: E402
 from bioloop.reports import generate_report  # noqa: E402
 
-SERVICE_DATE = date(2026, 12, 10)
+SERVICE_DATE = date(2026, 12, 10)   # fixed planning day of the synthetic demo dataset (data/requests.csv), not today
 SECTIONS = ["Overview", "AI Agent", "Route Plans", "Operations Data", "Approvals", "Executions", "Events",
             "Impact Reports"]
-ERRORS = {"rate_limited": "Groq free-tier rate limit reached. Wait about a minute and try again.",
-          "invalid_credentials": "The LLM provider rejected the API key (check GROQ_API_KEY in .env).",
+ERRORS = {"rate_limited": "LLM provider rate limit reached. Wait about a minute and try again.",
+          "insufficient_quota": "The LLM provider account has no credits left (billing). Add credits or set "
+                                "LLM_PROVIDER=groq in .env and restart.",
+          "invalid_credentials": "The LLM provider rejected the API key (check OPENAI_API_KEY or GROQ_API_KEY in .env).",
           "timeout": "The LLM provider timed out. Try again.", "provider_unreachable": "LLM provider unreachable.",
           "max_turns_exceeded": "The agent used too many steps; try a more specific goal."}
 
@@ -109,7 +111,8 @@ with st.sidebar:
     st.caption("Carbon-aware organic waste collection · Amman · synthetic data on real roads")
     section = st.radio("Section", SECTIONS, key="section", label_visibility="collapsed")
     st.divider()
-    st.caption(f"Data schema: `{SCHEMA}` (sandbox) · service day {SERVICE_DATE}")
+    st.caption(f"Data schema: `{SCHEMA}` (sandbox) · demo dataset planning day {SERVICE_DATE} "
+               f"(synthetic, fixed) · today {date.today()}")
     st.caption(f"Model: `{settings.llm_model}` via {settings.llm_provider} (OpenAI Agents SDK)")
     st.caption("Email: " + ("SMTP configured" if smtp_configured(settings)
                             else "SMTP **not configured** - notifications stay in the outbox"))
@@ -173,7 +176,7 @@ def agent_chat():
     st.title("AI agent")
     st.caption("Ask in Arabic or English, e.g. «خطط لجمع 800 كغم غداً ووضح الطلبات الناقصة» or "
                "\"Plan the maximum collection for tomorrow and book the best plan\". Each message is a live model "
-               "call on the free Groq tier; booking always pauses for human approval in the Approvals section.")
+               f"call ({settings.llm_provider}: `{settings.llm_model}`); booking always pauses for human approval in the Approvals section.")
     for msg in st.session_state["chat"]:
         with st.chat_message(msg["role"]):
             st.markdown(msg["content"])

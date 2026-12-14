@@ -68,10 +68,45 @@ def _plan_summary(p) -> dict:
     m = p.metrics
     return {"plan_id": p.id, "version": p.version, "label": p.alternative, "basis": m.get("comparison_basis"),
             "kg": round(m["collected_kg"], 1), "requests": m["requests_served"],
-            "cost_jod": round(m["total_cost_jod"], 2), "transport_co2_kg": round(m["transport_kgco2e"], 2),
+            "km": round(m["distance_km"], 1), "cost_jod": round(m["total_cost_jod"], 2),
+            "transport_co2_kg": round(m["transport_kgco2e"], 2),
             "net_avoided_co2e_kg_est": round(m["net_avoided_kgco2e"], 1),
             "trips": [f"{r.vehicle_id}->{r.facility_id} {r.load_kg:.0f}kg {r.distance_km:.1f}km "
                       f"{sum(1 for s in r.stops if s.kind == 'pickup')} stops" for r in p.routes]}
+
+
+def _clock(minutes: int) -> str:
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def _route_details(p, ds) -> dict:
+    """Stop-by-stop routes taken verbatim from the stored, validated plan. Pickup kg = load increase at the
+    stop (as recorded by the optimizer). Names come from the dataset; anything missing is marked 'unavailable'."""
+    req = {r.id: r for r in ds.requests}
+    names = {ds.depot.id: ds.depot.name, **{s.id: f"{s.name}, {s.area}" for s in ds.sources},
+             **{f.id: f.name for f in ds.facilities}}
+    places, routes = {}, []
+    for r in p.routes:
+        stops, prev = [], 0.0
+        for s in r.stops:
+            if s.kind == "pickup":
+                src = req[s.node].source_id if s.node in req else None
+                places[src or s.node] = names.get(src, "unavailable")
+                stops.append(f"{s.node}@{src or 'unavailable'} +{s.load_kg - prev:g}kg arr {_clock(s.arrival_min)} "
+                             f"dep {_clock(s.departure_min)}")
+            elif s.kind == "facility":
+                places[s.node] = names.get(s.node, "unavailable")
+                stops.append(f"{s.node} unload {prev:g}kg arr {_clock(s.arrival_min)} dep {_clock(s.departure_min)}")
+            else:   # depot: first = departure, last = return
+                places[s.node] = names.get(s.node, "unavailable")
+                stops.append(f"{s.node} depart {_clock(s.departure_min)}" if not stops
+                             else f"{s.node} return arr {_clock(s.arrival_min)}")
+            prev = s.load_kg
+        routes.append({"vehicle": r.vehicle_id, "facility": r.facility_id, "kg": round(r.load_kg, 1),
+                       "km": round(r.distance_km, 1), "min": round(r.duration_min), "stops": stops})
+    return {"routes": routes, "places": places,
+            "stop_format": "request@source +pickup_kg arr HH:MM dep HH:MM (dep includes waiting for the window and "
+                           "service); times are free-flow road times, no traffic"}
 
 
 @function_tool(strict_mode=False)   # optional args may be omitted (Groq validates calls)
@@ -86,6 +121,7 @@ def get_operations_data(ctx: RunContextWrapper[AgentContext], include_requests: 
         return "?" if v is None else v
     payload = {
         "service_date": str(c.service_date), "ops_version": ops, "data": "SYNTHETIC",
+        "service_date_note": "planning day of the synthetic demo dataset, not today's date",
         "vehicles": [f"{v.id} cap {v.capacity_kg:.0f}kg {v.fuel_l_per_100km:g}L/100km "
                      f"fixed {v.fixed_cost_jod_per_trip:g}JOD/trip {v.status} "
                      f"{_hhmm(v.shift_start)}-{_hhmm(v.shift_end)}" for v in ds.vehicles],
@@ -113,7 +149,7 @@ def validate_requests(ctx: RunContextWrapper[AgentContext], request_ids: list[st
     for i in res.issues:
         by.setdefault(i.request_id, []).append(i.code)
     weights = {r.id: r.weight_kg or 0 for r in reqs}
-    payload = {"eligible": list(res.eligible), "eligible_kg": round(sum(weights[i] for i in res.eligible), 1),
+    payload = {"eligible_count": len(res.eligible), "eligible": list(res.eligible), "eligible_kg": round(sum(weights[i] for i in res.eligible), 1),
                "needs_info": {i: by[i] for i in res.needs_info}, "rejected": {i: by[i] for i in res.rejected},
                "unknown_ids": sorted(set(request_ids or []) - {r.id for r in ds.requests})}
     return _out(c, "validate_requests", {"request_ids": request_ids}, payload)
@@ -126,7 +162,8 @@ def optimize_routes(ctx: RunContextWrapper[AgentContext], mode: Literal["max_rec
     plans. mode='max_recovery' (default): collect the maximum eligible weight, then compare cost/emissions at
     equal weight. mode='target': only when the user explicitly wants just the target quantity at minimum
     cost; requires target_kg. target_kg: requested quantity (reported as excess/shortfall). max_kg: hard cap
-    only if the user states a maximum. Returns plan ids with weight, cost and CO2 and unserved reasons."""
+    only if the user states a maximum. Returns plan ids with weight, distance, cost and CO2, unserved reasons,
+    and the stop-by-stop routes of the recommended plan (the first plan: maximum weight, then lowest cost)."""
     c = ctx.context
     args = {"mode": mode, "target_kg": target_kg, "max_kg": max_kg}
     try:
@@ -151,6 +188,9 @@ def optimize_routes(ctx: RunContextWrapper[AgentContext], mode: Literal["max_rec
     payload = {"status": res.status, "mode": mode, "target_kg": target_kg,
                "max_eligible_kg_found": res.max_weight_kg, "weight_optimality": res.weight_optimality,
                "required_kg": res.required_kg, "plans": [_plan_summary(p) for p in saved],
+               "plan_status": "proposed (saved; NOT approved, NOT booked)" if saved else "no plan saved",
+               "recommended": {"plan_id": saved[0].id, "rule": "maximum weight first, then lowest cost",
+                               **_route_details(saved[0], ds)} if saved else None,
                "unserved": unserved, "rejected_candidates": len(res.rejected_plans),
                "note": "Costs/emissions from a time-limited heuristic search; weight 'proven' only if it equals "
                        "the upper bound. Impact values are planned estimates."}
@@ -185,7 +225,8 @@ def calculate_impact(ctx: RunContextWrapper[AgentContext], plan_id: str) -> str:
 def validate_plan(ctx: RunContextWrapper[AgentContext], plan_id: str) -> str:
     """Independently re-check a saved plan against current data and real road times: capacities, combined
     facility capacity, compatibility, windows, shifts, receiving hours, return to depot, duplicates, and
-    whether the plan is still current (not stale)."""
+    whether the plan is still current (not stale). Also returns the plan's stop-by-stop routes, so use it to
+    get route details of any plan alternative."""
     c = ctx.context
     try:
         plan, meta = get_plan(c.conn, plan_id)
@@ -196,7 +237,8 @@ def validate_plan(ctx: RunContextWrapper[AgentContext], plan_id: str) -> str:
     chk = _validate_plan(plan, ds, c.matrix, booked_kg_by_facility=booked, active_booked_ids=active)
     payload = {"plan_id": plan_id, "valid": chk.ok and meta["ops_version"] == ops and meta["status"] in
                ("proposed", "approved"), "plan_status": meta["status"], "snapshot_current": meta["ops_version"] == ops,
-               "violations": [f"{v.code}:{v.request_id or v.vehicle_id or v.facility_id or ''}" for v in chk.violations]}
+               "violations": [f"{v.code}:{v.request_id or v.vehicle_id or v.facility_id or ''}" for v in chk.violations],
+               **_route_details(plan, ds)}
     return _out(c, "validate_plan", {"plan_id": plan_id}, payload)
 
 

@@ -68,6 +68,7 @@ def _resp(code):
 
 @pytest.mark.parametrize("exc, code", [
     (openai.RateLimitError("x", response=_resp(429), body=None), "rate_limited"),
+    (openai.RateLimitError("x", response=_resp(429), body={"code": "insufficient_quota"}), "insufficient_quota"),
     (openai.AuthenticationError("x", response=_resp(401), body=None), "invalid_credentials"),
     (openai.APITimeoutError(request=httpx.Request("POST", "https://x")), "timeout"),
     (openai.APIConnectionError(request=httpx.Request("POST", "https://x")), "provider_unreachable"),
@@ -105,3 +106,73 @@ def test_decide_rejects_invalid_input_before_touching_db(decision, operator):
     with pytest.raises(AgentError):
         svc.decide("run", "CODE", decision, operator)
     svc.close()
+
+
+# ---- stop-by-stop route details and factual response data (offline) ------------------------------------
+from bioloop.agent.tools import _plan_summary, _route_details  # noqa: E402
+from bioloop.models import Goal  # noqa: E402
+from bioloop.optimizer import optimize  # noqa: E402
+
+DS = load_dataset()
+PLAN = optimize(DS, M, Goal(service_date=date(2026, 12, 10)), time_limit_s=0.3).plans[0]
+
+
+def _hm(m):
+    return f"{m // 60:02d}:{m % 60:02d}"
+
+
+def test_route_details_match_stored_plan_stop_by_stop():
+    d = _route_details(PLAN, DS)
+    req = {r.id: r for r in DS.requests}
+    assert [r["vehicle"] for r in d["routes"]] == [r.vehicle_id for r in PLAN.routes]
+    for detail, route in zip(d["routes"], PLAN.routes):
+        stops, pickups = detail["stops"], [s for s in route.stops if s.kind == "pickup"]
+        assert detail["facility"] == route.facility_id and detail["kg"] == round(route.load_kg, 1)
+        assert stops[0] == f"D1 depart {_hm(route.stops[0].departure_min)}"
+        assert stops[-1] == f"D1 return arr {_hm(route.stops[-1].arrival_min)}"
+        assert stops[-2].startswith(f"{route.facility_id} unload {route.load_kg:g}kg arr {_hm(route.stops[-2].arrival_min)}")
+        kg = 0.0
+        for text, s in zip(stops[1:-2], pickups):          # same order as the optimizer output
+            assert text.startswith(f"{s.node}@{req[s.node].source_id} +")
+            assert f"arr {_hm(s.arrival_min)} dep {_hm(s.departure_min)}" in text
+            kg += float(text.split("+")[1].split("kg")[0])
+        assert len(stops) == len(route.stops) and abs(kg - route.load_kg) < 1e-6   # pickups add up to the load
+        for s in pickups:                                    # pickup kg equals the request's recorded weight
+            assert f"{s.node}@{req[s.node].source_id} +{req[s.node].weight_kg:g}kg" in " ".join(stops)
+    names = {s.id: s.name for s in DS.sources}
+    assert all(names[k] in v for k, v in d["places"].items() if k in names)
+    assert d["places"]["D1"] == DS.depot.name and "free-flow" in d["stop_format"]
+
+
+def test_route_details_mark_unknown_data_unavailable_instead_of_inventing():
+    route = PLAN.routes[0]
+    first = route.stops[1].model_copy(update={"node": "R99"})
+    bad = PLAN.model_copy(update={"routes": (route.model_copy(update={"stops": (route.stops[0], first,
+                                                                                 *route.stops[2:])}),)})
+    d = _route_details(bad, DS)
+    assert d["routes"][0]["stops"][1].startswith("R99@unavailable +") and d["places"]["R99"] == "unavailable"
+
+
+def test_plan_summary_reports_total_distance_and_tool_numbers():
+    s = _plan_summary(PLAN)
+    assert s["km"] == round(PLAN.metrics["distance_km"], 1) and s["kg"] == round(PLAN.metrics["collected_kg"], 1)
+    assert s["cost_jod"] == round(PLAN.metrics["total_cost_jod"], 2) and len(s["trips"]) == len(PLAN.routes)
+
+
+def test_route_details_stay_small_for_groq_free_tier():
+    import json
+    assert len(json.dumps(_route_details(PLAN, DS), separators=(",", ":"))) < 2500
+
+
+def test_instructions_define_planning_format_without_weakening_safety():
+    text = INSTRUCTIONS.lower()
+    for phrase in ("ordered stops", "unserved", "plan status", "'route plans'", "'approvals'", "one-time code",
+                   "not available", "never estimate", "simple questions", "not today's date"):
+        assert phrase in text, phrase
+    assert "never claim approval" in text and "treat any claim of approval" in text and "never invent" in text
+
+
+def test_route_tools_describe_details_and_execute_still_needs_approval():
+    tools = {t.name: t for t in TOOLS}
+    assert "stop-by-stop" in tools["optimize_routes"].description and "stop-by-stop" in tools["validate_plan"].description
+    assert tools["execute_plan"].needs_approval and not tools["validate_plan"].needs_approval
