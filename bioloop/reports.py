@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 
-from bioloop.carbon_engine import Factors, TripInput, impact, load_factors, received_kg
+from bioloop.carbon_engine import Factors, TripInput, impact, load_factors, net_co2e, received_kg
 from bioloop.db import load_snapshot
 
 TZ = ZoneInfo("Asia/Amman")
@@ -156,3 +156,94 @@ def to_csv(report: dict) -> str:
     for k, v in report.items():
         w.writerow([k, json.dumps(v, default=str) if isinstance(v, (dict, list)) else v])
     return buf.getvalue()
+
+
+# ---- source-specific reports ------------------------------------------------------------------------
+
+ACTIONS = {"missing_weight": "register the weight before collection",
+           "invalid_weight": "correct the registered weight",
+           "missing_sorting_info": "confirm source separation (sorted organic waste only)",
+           "unsorted": "sort organic waste at source before collection",
+           "contaminated": "remove contaminants (plastic, metal, glass) before collection",
+           "missing_contamination_info": "report the contamination status",
+           "hazardous_material": "hazardous material cannot be collected; use a licensed handler",
+           "unknown_waste_type": "declare an accepted waste type",
+           "unsupported_waste_type": "declare an accepted waste type",
+           "window_outside_vehicle_hours": "offer a pickup window within vehicle hours",
+           "window_after_facility_hours": "offer an earlier pickup window",
+           "invalid_time_window": "correct the pickup window"}
+
+
+def period_bounds(kind: str, day: date) -> tuple[date, date]:
+    """day / ISO week (Mon-Sun) / calendar month containing `day`."""
+    if kind == "weekly":
+        start = day - timedelta(days=day.weekday())
+        return start, start + timedelta(days=6)
+    if kind == "monthly":
+        nxt = (day.replace(day=28) + timedelta(days=4)).replace(day=1)
+        return day.replace(day=1), nxt - timedelta(days=1)
+    return day, day
+
+
+def source_report(conn: psycopg.Connection, source_id: str, period_start: date, period_end: date,
+                  factors: Factors | None = None) -> dict:
+    """One waste source's contribution, from database records. Shared trip transport/cost is allocated by the
+    source's share of each trip's booked weight (allocations over all sources sum to the trip totals; no double
+    counting). Composting and avoided landfill are linear in the source's own kg. Values are ESTIMATES."""
+    from bioloop.validation import validate_requests
+    factors = factors or load_factors()
+    ds, _ = load_snapshot(conn)
+    src = next((s for s in ds.sources if s.id == source_id), None)
+    if src is None:
+        raise ValueError(f"unknown source {source_id}")
+    reqs = [r for r in ds.requests if r.source_id == source_id and period_start <= r.service_date <= period_end]
+    # classify the request data as registered (booking status is reported separately below)
+    val = validate_requests([r.model_copy(update={"status": "pending"}) for r in reqs], ds.facilities, ds.vehicles)
+    kg = {r.id: r.weight_kg or 0.0 for r in reqs}
+    vehicles = {v.id: v for v in ds.vehicles}
+    rows = conn.execute(
+        "select t.id, t.vehicle_id, t.distance_km, t.load_kg, b.weight_kg, b.status, b.received_kg, b.receipt_simulated "
+        "from bookings b join trips t on t.id = b.trip_id where b.request_id = any(%s) and b.status <> 'cancelled' "
+        "and t.status <> 'cancelled'", ([r.id for r in reqs],)).fetchall()
+    booked = sum(float(r[4]) for r in rows)
+    recv_actual = sum(float(r[6] or 0) for r in rows if r[5] == "received" and not r[7])
+    recv_sim = sum(float(r[6] or 0) for r in rows if r[5] == "received" and r[7])
+    share: dict = {}
+    for tid, v, km, load, w, *_ in rows:
+        t = share.setdefault(tid, {"trip": TripInput(vehicles[v], float(km), float(load)), "kg": 0.0})
+        t["kg"] += float(w)
+    alloc = {"distance_km": 0.0, "fuel_l": 0.0, "total_cost_jod": 0.0, "transport_kgco2e": 0.0}
+    for t in share.values():
+        whole = impact([t["trip"]], 0.0, factors, "planned_estimate")
+        frac = t["kg"] / t["trip"].load_kg if t["trip"].load_kg else 0.0
+        for k in alloc:
+            alloc[k] = None if alloc[k] is None or whole.get(k) is None else alloc[k] + whole[k] * frac
+
+    def estimate(composted: float) -> dict:
+        if alloc["transport_kgco2e"] is None:
+            return {"status": "suspended_missing_factors"}
+        n = net_co2e(composted, alloc["transport_kgco2e"], factors)
+        return {"counted_kg": composted, "landfill_diversion_kg": composted,
+                **{k: n[k] for k in ("avoided_landfill_kgco2e", "composting_total_kgco2e", "net_avoided_kgco2e")}}
+
+    issues = [{"request_id": i.request_id, "issue": i.code, "evidence": i.message,
+               "action": ACTIONS.get(i.code, "review and resubmit the request")} for i in val.issues]
+    return {
+        "source": {"id": src.id, "name": src.name, "kind": src.kind}, "period_start": str(period_start),
+        "period_end": str(period_end), "requests": len(reqs),
+        "registered_kg": sum(kg.values()), "requests_missing_weight": sum(1 for r in reqs if r.weight_kg is None),
+        "eligible_kg": sum(kg[i] for i in val.eligible), "needs_info_kg": sum(kg[i] for i in val.needs_info),
+        "rejected_kg": sum(kg[i] for i in val.rejected),
+        "planned_booked_kg": booked, "received_actual_kg": recv_actual, "received_simulated_kg": recv_sim,
+        "booked_not_received_kg": booked - recv_actual - recv_sim,
+        "allocated": {"trips": len(share), **alloc,
+                      "method": "per trip, by the source's share of the trip's booked weight"},
+        "received_estimate": estimate(recv_actual + recv_sim),
+        "planned_estimate": estimate(booked),
+        "compost_production_kg": None,
+        "compost_note": "not available: no documented compost-yield conversion factor in data/emission_factors.json",
+        "recommendations": issues,
+        "notes": ["All data synthetic.",
+                  "received_estimate includes SIMULATED receipts when received_simulated_kg > 0; actual = field records.",
+                  "CO2e values are estimates with US EPA reference factors (not Jordanian measurements)."],
+    }

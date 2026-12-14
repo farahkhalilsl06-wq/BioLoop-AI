@@ -324,3 +324,26 @@ def test_completion_check_runs_once_and_model_may_decline(db):
 def test_user_runs_get_no_completion_check(db):
     out = service(db, [call("optimize_routes", {}), say("Here are the plans.")]).start("Show me plans")
     assert out.status == "completed" and out.final_output == "Here are the plans."
+
+
+def test_source_reports_allocate_shared_trips_without_double_counting(db):
+    from datetime import date
+    from bioloop.reports import generate_report, period_bounds, source_report
+    first = initial_plan(db)
+    service(db, INITIAL).decide(first.run_id, first.approval_code, "approved", OP)
+    simulate_receipt(db, count(db, "select id from executions"))
+    day = date(2026, 12, 10)
+    total = generate_report(db, day, day, basis="received_actual", store=False)
+    reps = [source_report(db, s, day, day) for (s,) in db.execute("select id from sources")]
+    assert sum(r["allocated"]["transport_kgco2e"] for r in reps) == pytest.approx(total["transport_kgco2e"])
+    assert sum(r["allocated"]["total_cost_jod"] for r in reps) == pytest.approx(total["total_cost_jod"])
+    assert sum(r["received_estimate"]["net_avoided_kgco2e"] for r in reps) == pytest.approx(total["net_avoided_kgco2e"])
+    assert sum(r["received_simulated_kg"] for r in reps) == pytest.approx(total["received_kg"])
+    assert all(r["received_actual_kg"] == 0 and r["compost_production_kg"] is None for r in reps)  # simulated only
+    assert sum(r["registered_kg"] for r in reps) == pytest.approx(float(count(db, "select sum(weight_kg) from requests")))
+    rej = next(r for r in reps if r["rejected_kg"] > 0)
+    assert rej["recommendations"] and all(x["evidence"] and x["action"] for x in rej["recommendations"])
+    assert period_bounds("weekly", day) == (date(2026, 12, 7), date(2026, 12, 13))
+    assert period_bounds("monthly", day) == (date(2026, 12, 1), date(2026, 12, 31))
+    with pytest.raises(ValueError):
+        source_report(db, "S99", day, day)

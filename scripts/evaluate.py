@@ -37,6 +37,29 @@ from bioloop.worker import Worker, WorkerConfig, submit_event  # noqa: E402
 from scripts.replan_scenarios import run as run_baselines  # noqa: E402
 
 DAY = date(2026, 12, 10)
+# USD per 1M tokens (input, cached input, output) used for the COST ESTIMATE only; verify on the provider's price page.
+PRICES = {"gpt-4.1-mini": (0.40, 0.10, 1.60)}
+CALLS = []   # raw model responses of every agent run (observed, behaviour unchanged)
+
+
+def _observe_usage() -> None:
+    import bioloop.agent.service as svc
+    orig = svc.Runner.run
+
+    async def run(*a, **k):
+        r = await orig(*a, **k)
+        CALLS.extend(x.usage for x in r.raw_responses)
+        return r
+    svc.Runner.run = run
+
+
+def usage(model: str, calls: list) -> dict:
+    inp, out = sum(u.input_tokens for u in calls), sum(u.output_tokens for u in calls)
+    cached = sum(getattr(u.input_tokens_details, "cached_tokens", 0) or 0 for u in calls)
+    p = PRICES.get(model)
+    cost = None if p is None else round(((inp - cached) * p[0] + cached * p[1] + out * p[2]) / 1e6, 5)
+    return {"model_calls": len(calls), "input_tokens": inp, "cached_input_tokens": cached, "output_tokens": out,
+            "estimated_cost_usd": cost}
 
 
 def wait_done(conn, w: Worker, event_id: int, max_ticks: int = 6) -> tuple[str, dict]:
@@ -66,7 +89,10 @@ def live(sc: dict, settings, m, tag: str, tl: float) -> dict:
     old = initial.plans[0]
     ev = sc["event"]
     t0 = time.perf_counter()
-    status, result = wait_done(conn, w, submit_event(conn, ev["type"], ev["payload"], source="evaluate"))
+    n0 = len(CALLS)
+    eid = submit_event(conn, ev["type"], ev["payload"], source="evaluate")
+    status, result = wait_done(conn, w, eid)
+    event_error = conn.execute("select last_error from events where id = %s", (eid,)).fetchone()[0]
     wall = round(time.perf_counter() - t0, 1)
     rp = (result.get("replans") or [{}])[0]
     old_status = conn.execute("select status from plans where id = %s", (old.id,)).fetchone()[0]
@@ -94,7 +120,8 @@ def live(sc: dict, settings, m, tag: str, tl: float) -> dict:
     nm = new.metrics if new else {}
     rec = {
         "scenario": sc["id"], "schema": schema, "event_type": ev["type"], "event": ev["payload"],
-        "event_status": status, "outcome": result.get("outcome"), "agent_error": rp.get("agent_error"),
+        "event_status": status, "event_error": event_error, "usage": usage(settings.llm_model, CALLS[n0:]),
+        "outcome": result.get("outcome"), "agent_error": rp.get("agent_error"),
         "original_plan": {"id": old.id, "status_before": "proposed", "status_after": old_status,
                           "kg": old.metrics["collected_kg"], "cost_jod": round(old.metrics["total_cost_jod"], 3)},
         "new_plan_id": new_id, "kg": nm.get("collected_kg"), "requests": nm.get("requests_served"),
@@ -126,7 +153,8 @@ def main(argv=None) -> None:
     only = {s.strip().upper() for s in a.only.split(",") if s.strip()}
     OUT = ROOT / "docs" / ("evaluation_results.json" if a.tag == "t1" else f"evaluation_results_{a.tag}.json")
     out = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"scenarios": {}}
-    out.update({"provider": settings.llm_provider, "time_limit_s": a.time_limit})
+    out.update({"provider": settings.llm_provider, "model": settings.llm_model, "time_limit_s": a.time_limit})
+    _observe_usage()
     done = []
     for sc in spec:
         if only and sc["id"] not in only:
@@ -137,7 +165,10 @@ def main(argv=None) -> None:
         OUT.write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")   # saved after each scenario
         print(f"{sc['id']} {rec['outcome']} success={rec['success']} kg={rec['kg']} JOD={rec['cost_jod']} "
               f"valid={rec['valid']} {rec['latency_s']}s blocked={rec['block_code']} "
-              f"fresh={rec['fresh_human_approval_required']} tools={rec['tool_sequence']}", flush=True)
+              f"fresh={rec['fresh_human_approval_required']} tools={rec['tool_sequence']} usage={rec['usage']}", flush=True)
+        if rec["event_status"] == "failed":   # persistent provider/agent error after the worker's retries: stop
+            print(f"STOP: {sc['id']} failed persistently: {rec['event_error']}", flush=True)
+            break
     base = {} if a.no_baselines else {r["scenario"]: r for r in run_baselines(a.time_limit)["results"]}
     for sid in done if base else []:   # deterministic baselines, after the LLM runs
         b, rec = base[sid], out["scenarios"][sid]
@@ -147,7 +178,10 @@ def main(argv=None) -> None:
     OUT.write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
     rs = list(out["scenarios"].values())
     ok = sum(r["success"] for r in rs)
-    print(f"agentic replanning success: {ok}/{len(rs)} = {ok / len(rs):.0%}" if rs else "no scenarios")
+    print(f"agentic replanning success: {ok}/{len(rs)} = {ok / len(rs):.1%}" if rs else "no scenarios")
+    out["usage_total"] = usage(settings.llm_model, CALLS)
+    OUT.write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
+    print("usage this invocation:", out["usage_total"])
 
 
 if __name__ == "__main__":

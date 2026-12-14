@@ -74,6 +74,8 @@ Rules:
   queued/sent) -> received (only received weight counts as recovered).
 - Recommendations: state only those in generate_report 'recommendations' (simulation only, need a new plan and
   human approval) with their saving numbers; if none is found, say so. Never invent savings.
+- Source reports (generate_report with source_id): keep actual and SIMULATED receipts apart, call CO2e values
+  estimates, and say compost production is not available when the tool says so.
 - For simple questions, answer briefly without that structure.
 - Reply in the same language as the user's latest message (Arabic or English), concisely."""
 

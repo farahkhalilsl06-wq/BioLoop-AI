@@ -1,0 +1,62 @@
+{
+ "scenarios": {
+  "S01": {
+   "scenario": "S01",
+   "schema": "bioloop_eval_oa1_s01",
+   "event_type": "vehicle_breakdown",
+   "event": {
+    "vehicle_id": "V1"
+   },
+   "event_status": "done",
+   "event_error": null,
+   "usage": {
+    "model_calls": 4,
+    "input_tokens": 11016,
+    "cached_input_tokens": 7040,
+    "output_tokens": 79,
+    "estimated_cost_usd": 0.00242
+   },
+   "outcome": "replanned_awaiting_approval",
+   "agent_error": null,
+   "original_plan": {
+    "id": "3b0925c6-05a7-4cfa-8015-84b14f26ff56",
+    "status_before": "proposed",
+    "status_after": "stale",
+    "kg": 1000.0,
+    "cost_jod": 18.815
+   },
+   "new_plan_id": "1ab69682-e9d9-461d-8851-a0469fba4f6b",
+   "kg": 400.0,
+   "requests": 4,
+   "cost_jod": 7.734,
+   "transport_kgco2e": 5.273,
+   "net_avoided_kgco2e": 62.77,
+   "valid": true,
+   "violations": [],
+   "latency_s": 24.99,
+   "latency_wall_s": 28.0,
+   "outdated_execution_blocked": true,
+   "block_code": "precheck_failed",
+   "fresh_human_approval_required": true,
+   "approvals": 0,
+   "bookings": 0,
+   "tool_sequence": [
+    "get_operations_data",
+    "validate_requests",
+    "optimize_routes",
+    "execute_plan"
+   ],
+   "success": true
+  }
+ },
+ "provider": "openai",
+ "model": "gpt-4.1-mini",
+ "time_limit_s": 2.0,
+ "usage_total": {
+  "model_calls": 4,
+  "input_tokens": 11016,
+  "cached_input_tokens": 7040,
+  "output_tokens": 79,
+  "estimated_cost_usd": 0.00242
+ }
+}

@@ -556,6 +556,27 @@ def impact():
             st.caption(rep["note"])
     st.caption("المعاملات: قيم مرجعية من EPA WARM v16 / GHG Hub (ليست قياسات أردنية)؛ النتائج تقديرات وليست "
                "أرصدة كربون.")
+    st.subheader("تقرير حسب المصدر")
+    from bioloop.reports import period_bounds, source_report
+    srcs = dd.frame(c, "select id, name, kind from sources order by id")
+    sc1, sc2 = st.columns(2)
+    sid = sc1.selectbox("المصدر", srcs["id"], format_func=lambda i: f"{i} · {srcs.set_index('id').loc[i, 'name']}",
+                        key="source_report_id")
+    per_kind = sc2.radio("الفترة", ["day", "weekly", "monthly"], horizontal=True, key="source_report_period",
+                         format_func={"day": "يوم الخدمة", "weekly": "الأسبوع", "monthly": "الشهر"}.get)
+    srep = source_report(c, sid, *period_bounds(per_kind, SERVICE_DATE))
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("المسجّل", f"{srep['registered_kg']:.0f} كغ")
+    m2.metric("المؤهّل / المرفوض", f"{srep['eligible_kg']:.0f} / {srep['rejected_kg']:.0f} كغ")
+    m3.metric("المحجوز (مخطط)", f"{srep['planned_booked_kg']:.0f} كغ")
+    m4.metric("المستلم فعلي / مُحاكى", f"{srep['received_actual_kg']:.0f} / {srep['received_simulated_kg']:.0f} كغ")
+    net = srep["received_estimate"].get("net_avoided_kgco2e")
+    st.metric("صافي CO2e المتجنَّب (تقدير، على الوزن المستلم)", "—" if net is None else f"{net:.1f} كغ")
+    for r in srep["recommendations"]:
+        st.info(f"{r['request_id']}: {r['action']} ({r['evidence']})")
+    st.caption(f"{srep['period_start']} → {srep['period_end']} · {srep['compost_note']} · " + " ".join(srep["notes"]))
+    with st.expander("تفاصيل تقرير المصدر"):
+        st.json(srep, expanded=False)
     if st.button("حفظ التقريرين في قاعدة البيانات"):
         for basis in ("planned_estimate", "received_actual"):
             generate_report(c, SERVICE_DATE, SERVICE_DATE, basis=basis)

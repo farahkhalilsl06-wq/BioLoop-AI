@@ -5,7 +5,8 @@
               waits for a fresh human approval. Nothing is approved by this script.
   2. (human) approve the replacement in the dashboard, section 'Approvals & Execution' (issue a new one-time code),
               which books atomically and sends the notification email to TEST_INBOX.
-  3. report - simulated receipt (labelled simulated) + environmental report (planned vs received) + recommendations.
+  3. report - simulated receipt (labelled simulated) + environmental report (planned vs received) + recommendations
+              + source-specific reports (transport allocated by load share, no double counting).
 
 Usage:
   .venv\\Scripts\\python scripts/demo.py plan   --schema bioloop_demo_final
@@ -26,7 +27,7 @@ from bioloop.db import load_snapshot  # noqa: E402
 from bioloop.osrm import load_cache, locations  # noqa: E402
 from bioloop.plans import get_plan  # noqa: E402
 from bioloop.recommendations import recommend  # noqa: E402
-from bioloop.reports import generate_report  # noqa: E402
+from bioloop.reports import generate_report, source_report  # noqa: E402
 from bioloop.worker import Worker, WorkerConfig, submit_event  # noqa: E402
 
 DAY = date(2026, 12, 10)   # planning day of the synthetic dataset
@@ -59,8 +60,12 @@ def plan(conn, s, m, schema: str) -> None:
         n = rp["new_plan"]
         print(f"    replacement {n['plan_id'][:8]}: {n['kg']} kg, {n['cost_jod']:.2f} JOD, {n['transport_kgco2e']:.2f} kg "
               f"CO2; run {rp['run_id'][:8]} {rp['run_status']} (needs a FRESH human approval)")
-    print("[3] next: approve the replacement in the dashboard ('Approvals & Execution', issue a new one-time code), "
-          "then run: scripts/demo.py report --schema <schema>")
+    run = (rp.get("run_id") or "?")[:8]
+    print("[3] HUMAN STEP (this script never approves):")
+    print(f'    $env:BIOLOOP_DASHBOARD_SCHEMA="{schema}"; .venv\\Scripts\\python -m streamlit run app\\streamlit_app.py')
+    print(f"    -> 'Approvals & Execution' -> pending run {run} -> issue a new one-time code -> enter your operator id "
+          "and the code -> approve (books atomically + emails TEST_INBOX)")
+    print(f"    then: .venv\\Scripts\\python scripts\\demo.py report --schema {schema}")
 
 
 def report(conn, s, m, schema: str) -> None:
@@ -82,6 +87,14 @@ def report(conn, s, m, schema: str) -> None:
     rec = recommend(get_plan(conn, pid)[0], load_snapshot(conn)[0], m)
     print("[7] recommendations:", [(x["recommendation"], x["cost_saving_jod"], x["co2_saving_kg"])
                                    for x in rec["recommendations"]] or rec["message"])
+    for (sid,) in conn.execute("select id from sources order by id").fetchall():
+        r = source_report(conn, sid, DAY, DAY)
+        e = r["received_estimate"]
+        print(f"[8] source {sid} {r['source']['name']}: registered {r['registered_kg']:.0f} kg, eligible "
+              f"{r['eligible_kg']:.0f}, rejected {r['rejected_kg']:.0f}, booked {r['planned_booked_kg']:.0f}, received "
+              f"actual {r['received_actual_kg']:.0f} / simulated {r['received_simulated_kg']:.0f}; allocated transport "
+              f"{r['allocated']['transport_kgco2e']:.2f}, net {e.get('net_avoided_kgco2e', 0):.2f} kg CO2e (estimate); "
+              f"actions: {[x['request_id'] + ': ' + x['action'] for x in r['recommendations']]}")
 
 
 def main(argv=None) -> None:

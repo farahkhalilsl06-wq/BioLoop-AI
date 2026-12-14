@@ -124,3 +124,38 @@ own (instruction change or run-to-run variation; the check remains a safety net)
 `429 rate_limited` on all 3 worker attempts. The cause was the free-tier daily **request** limit for
 `openai/gpt-oss-120b` ("requests per day (RPD): Limit 100, Used 100"). These failures are kept in the record; they
 measure provider quota, not agent behaviour. S08–S10 and S12 have therefore not been re-measured after the fixes.
+
+---
+
+# Final provider: OpenAI gpt-4.1-mini (2026-12-15) — reported separately, never combined with Groq
+
+`LLM_PROVIDER=openai`, model `gpt-4.1-mini`; Groq kept as fallback. Same scenarios, same success criteria, new
+schemas `bioloop_eval_oa2_sNN`; raw results `docs/evaluation_results_oa2.json` (smoke run of S01 in
+`docs/evaluation_results_oa1.json`, also successful). Token usage observed from the SDK responses.
+
+| Sc. | Event | Success | Agent kg / JOD / transport CO2 | Latency s | Plain OR-Tools | Static rules | Nearest facility |
+|---|---|---|---|---|---|---|---|
+| S01 | V1 breakdown | ✅ | 400 / 7.73 / 5.27 | 23.7 | 400 / 7.73 | 400 / 9.74 | 395 / 10.27 |
+| S02 | V2 breakdown | ✅ | 600 / 9.18 / 16.27 | 23.4 | 600 / 9.18 | 600 / 9.07 | 495 / 10.15 |
+| S03 | F1 → 300 kg | ✅ | 800 / 17.25 / 22.87 | 25.8 | 800 / 17.25 | 695 / 18.10 | 795 / 18.24 |
+| S04 | F1 → 100 kg | ✅ | 600 / 17.88 / 23.96 | 24.4 | 600 / 17.88 | 485 / 18.63 | 575 / 17.82 |
+| S05 | F2 → 200 kg | ✅ | 795 / 18.71 / 24.73 | 24.1 | 795 / 18.71 | 800 / 19.03 | 185 / 11.02 |
+| S06 | F2 → 0 kg | ✅ | 600 / 9.18 / 16.27 | 20.9 | 600 / 9.18 | 600 / 9.07 | 595 / 8.76 |
+| S07 | goal → target 600 | ✅ | 600 / 7.52 / 11.90 | 26.8 | 600 / 7.52 | 600 / 18.25 | 645 / 17.82 |
+| S08 | goal → max recovery | ✅ | 1000 / 18.82 / 25.14 | 24.9 | 1000 / 18.82 | 975 / 18.69 | 850 / 18.24 |
+| S09 | V2 available again | ✅ | 1000 / 18.82 / 25.14 | 24.3 | 1000 / 18.82 | 1000 / 20.00 | 850 / 18.24 |
+| S10 | (F1=300) V1 breakdown | ✅ | 400 / 9.12 / 7.95 | 22.6 | 400 / 9.12 | 300 / 7.12 | 395 / 10.27 |
+| S11 | F1 → 450 (target 800) | ✅ | 820 / 16.71 / 21.44 | 27.5 | 820 / 16.71 | 810 / 15.60 | 800 / 18.24 |
+| S12 | V2 breakdown (target 800) | ✅ | 600 / 9.18 / 16.27 | 26.6 | 600 / 9.18 | 585 / 8.76 | 495 / 10.15 |
+| S13 | (V1 out) F2 → 150 | ✅ | 400 / 7.73 / 5.27 | 22.9 | 400 / 7.73 | 400 / 7.73 | 150 / 9.63 |
+
+- **OpenAI agentic replanning success: 13/13 = 100%** (target ≥90% met for this provider). Old plan stale 13/13,
+  old-plan execution refused 13/13, every new plan independently valid and pending a fresh human approval;
+  approvals 0, bookings 0. Latency 20.9–27.5 s (mean 24.5, median 24.3). The completion check was never triggered.
+- Agent = plain OR-Tools in 13/13. vs static rules: heavier 6, same weight 6 (agent cheaper in S01, S07, S09;
+  static cheaper in S02, S06; equal S13), lighter 1 (S05). vs nearest facility: heavier 12; in S07 nearest
+  collects 645 kg vs the 600 kg target at 17.82 JOD vs 7.52.
+- **Usage (measured):** 52 model calls, 144,858 input tokens (91,520 cached), 1,101 output tokens →
+  **≈ USD 0.032** estimated at USD 0.40 / 0.10 / 1.60 per 1M input / cached / output tokens (price assumption,
+  verify on OpenAI's pricing page). Output is small because each run pauses at the approval gate.
+- Groq results (t1 76.9%, v2 3/3, t2 6/13 with quota failures) remain as recorded above.

@@ -25,7 +25,7 @@ One Hybrid Single-Agent. It chooses tools dynamically (no fixed sequence); OR-To
 | baselines.py | Nearest compatible facility, plain OR-Tools (static event automation: 7) | 3 ✅ |
 | execution.py + `003_book_plan.sql` | Atomic booking transaction | 4 ✅ |
 | notifier.py, plans.py | SMTP outbox with retry; plan persistence + human decisions | 4 ✅ (real SMTP pending config) |
-| agent/ | Agent + 7 tools + native HITL (GPT-OSS on Groq via Agents SDK) | 5 ✅ |
+| agent/ | Agent + 7 tools + native HITL (OpenAI gpt-4.1-mini; GPT-OSS on Groq fallback; Agents SDK) | 5 ✅ |
 | app/ | Streamlit + Folium | 6 |
 | reports.py | DB-based impact reports | 5 ✅ |
 | worker.py | Events, replanning, periodic reports | 7 |
@@ -79,7 +79,7 @@ Final demo uses real OSRM road-network matrices, cached in `data/` with provenan
 - Python-side `validate_plan` re-verifies travel times with the road matrix (the matrix is not stored in the DB); the DB re-checks everything it can know transactionally.
 
 ## Agent and native approval (Phase 5)
-- Model: OpenAI GPT-OSS `openai/gpt-oss-120b` served by Groq's OpenAI-compatible API, driven by the OpenAI Agents SDK (`OpenAIChatCompletionsModel`); `LLM_PROVIDER=openai` optional. `parallel_tool_calls=False`, low reasoning effort, bounded retries (retry-after honoured), `AGENT_MAX_TURNS`.
+- Model: OpenAI `gpt-4.1-mini` (`LLM_PROVIDER=openai`, active) or GPT-OSS `openai/gpt-oss-120b` on Groq's OpenAI-compatible API (`LLM_PROVIDER=groq`, fallback), both driven by the OpenAI Agents SDK (`OpenAIChatCompletionsModel`). Event-triggered runs get one completion check (same conversation) if they end with a feasible plan but no approval request. Reports: `reports.generate_report` (period) and `reports.source_report` (one source, load-share allocation of shared trips). `parallel_tool_calls=False`, low reasoning effort, bounded retries (retry-after honoured), `AGENT_MAX_TURNS`.
 - `execute_plan` (`needs_approval=True`) pauses the run; `AgentService` stores `RunState.to_json()` + exact plan id/version/hash/ops_version/tool args + sha256 of a one-time operator code in `agent_runs`.
 - `AgentService.decide()` (application side only): verifies the code, that the plan is unchanged/proposed/current and independently valid, records the human decision in Postgres, restores the RunState, approves/rejects and resumes. Booking needs SDK approval AND a valid DB approval.
 - Trust boundary: no authentication in the local MVP; see `docs/DEVELOPMENT_HISTORY.md` §5.

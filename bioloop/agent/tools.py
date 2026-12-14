@@ -22,7 +22,7 @@ from bioloop.optimizer import optimize
 from bioloop.osrm import Matrix
 from bioloop.plans import PlanError, get_plan, save_plan
 from bioloop.recommendations import recommend as _recommend
-from bioloop.reports import generate_report as _report
+from bioloop.reports import generate_report as _report, source_report as _source_report
 from bioloop.validation import validate_plan as _validate_plan, validate_requests as _validate_requests
 
 
@@ -269,18 +269,26 @@ def execute_plan(ctx: RunContextWrapper[AgentContext], plan_id: str) -> str:
 
 @function_tool(strict_mode=False)   # optional args may be omitted (Groq validates calls)
 def generate_report(ctx: RunContextWrapper[AgentContext], basis: Literal["received_actual", "planned_estimate"]
-                    = "received_actual", period_start: str | None = None, period_end: str | None = None) -> str:
+                    = "received_actual", period_start: str | None = None, period_end: str | None = None,
+                    source_id: str | None = None) -> str:
     """Build an impact report from database records for a period (YYYY-MM-DD; default: the planning day).
     basis='received_actual' counts only received weight as recovered; 'planned_estimate' uses executed plans'
     planned loads. Booked but not received weight is shown separately. 'recommendations' lists, per executed plan
-    in the period, OR-Tools simulations at the same weight (simulation only; savings exist only if listed)."""
+    in the period, OR-Tools simulations at the same weight (simulation only; savings exist only if listed).
+    source_id (e.g. 'S3'): report for ONE waste source instead (registered/eligible/rejected/booked/received kg,
+    allocated transport, estimated net CO2e, request-level recommendations); basis is then ignored."""
     c = ctx.context
-    args = {"basis": basis, "period_start": period_start, "period_end": period_end}
+    args = {"basis": basis, "period_start": period_start, "period_end": period_end, "source_id": source_id}
     try:
         start = date.fromisoformat(period_start) if period_start else c.service_date
         end = date.fromisoformat(period_end) if period_end else start
     except ValueError:
         return _out(c, "generate_report", args, {"error": "invalid_date", "detail": "use YYYY-MM-DD"})
+    if source_id:
+        try:
+            return _out(c, "generate_report", args, _round(_source_report(c.conn, source_id, start, end)))
+        except ValueError as e:
+            return _out(c, "generate_report", args, {"error": "unknown_source", "detail": str(e)})
     rep = _report(c.conn, start, end, basis=basis)
     payload = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in rep.items()}
     ds = None
@@ -294,6 +302,14 @@ def generate_report(ctx: RunContextWrapper[AgentContext], basis: Literal["receiv
             "found": [{k: x[k] for k in ("recommendation", "same_weight_kg", "cost_saving_jod", "co2_saving_kg", "status")}
                       for x in r["recommendations"]]})
     return _out(c, "generate_report", args, payload)
+
+
+def _round(x):
+    if isinstance(x, float):
+        return round(x, 3)
+    if isinstance(x, dict):
+        return {k: _round(v) for k, v in x.items()}
+    return [_round(v) for v in x] if isinstance(x, list) else x
 
 
 TOOLS = [get_operations_data, validate_requests, optimize_routes, calculate_impact, validate_plan, execute_plan,
